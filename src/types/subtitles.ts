@@ -1,8 +1,3 @@
-import type {
-  BaseGetSubtitlesResponse,
-  BaseVideoSubtitlesOpts,
-} from "@vot.js/core/types/providers/base";
-import type { VideoService } from "@vot.js/core/types/service";
 import { subtitlesFormats as votjsSubtitlesFormats } from "@vot.js/shared/consts";
 
 export const subtitleFormats = [...votjsSubtitlesFormats, "ass"] as const;
@@ -161,12 +156,3 @@ export type VideoDataForSubtitles = {
   duration: number;
   subtitles?: SubtitleDescriptor[];
 };
-
-export type SubtitlesRequestPayload = BaseVideoSubtitlesOpts<VideoService>;
-export type SubtitlesResponsePayload = BaseGetSubtitlesResponse;
-
-export interface SubtitlesClient {
-  getSubtitles(
-    args: SubtitlesRequestPayload,
-  ): Promise<SubtitlesResponsePayload>;
-}

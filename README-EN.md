@@ -1,6 +1,6 @@
 # Voice Over Translation — Free Open-Source Edition (Ukrainian & 29+ Languages)
 
-> Non-commercial open-source fork of [ilyhalight/voice-over-translation](https://github.com/ilyhalight/voice-over-translation) featuring full **Ukrainian (`uk`)** support, 100% free **ASR/STT, Machine Translation (MT), and Text-to-Speech (TTS)** via **Web Speech API** with **bidirectional fallback between Google Chrome TTS and Microsoft Edge Neural TTS**, **multi-voice** dialogue support, and **lip-sync** timing alignment.
+> Non-commercial open-source build featuring full **Ukrainian (`uk`)** support, 100% free **ASR/STT, Machine Translation (MT), and Text-to-Speech (TTS)** via **Web Speech API** with **bidirectional fallback between Google Chrome TTS and Microsoft Edge Neural TTS**, **multi-voice** dialogue support, and **lip-sync** timing alignment.
 
 ## Key Features
 

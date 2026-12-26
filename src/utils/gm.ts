@@ -8,7 +8,6 @@ import type {
 import { EXT_NAME_FALLBACK } from "../config/config";
 import type { FetchOpts } from "../types/utils/gm";
 import { createTimeoutSignal } from "./abort";
-import { browserInfo } from "./browserInfo";
 import debug from "./debug";
 import {
   categorizeFailure,
@@ -20,7 +19,6 @@ import { normalizeHttpMethod } from "./http";
 import { executeWithResponseCache } from "./responseCache";
 import { getHeaders } from "./utils";
 
-const YANDEX_API_HOST = "api.browser.yandex.ru";
 const GOOGLEVIDEO_HOST_SUFFIX = "googlevideo.com";
 // These services send no CORS headers for third-party pages, so a page-level
 // fetch always fails before the GM fallback kicks in.
@@ -29,10 +27,7 @@ const FREE_CORS_HOSTS = [
   "translate.google.com",
   "clients5.google.com",
   "edge.microsoft.com",
-  "api-edge.cognitive.microsofttranslator.com",
-  "speech.platform.bing.com",
   "api.msedgeservices.com",
-  "api.mymemory.translated.net",
 ] as const;
 const HEADER_LINE_RE = /^(\w[\w-]*):\s*(\S.*)$/;
 // Matches statusText reason-phrase: printable ASCII except control chars
@@ -46,31 +41,6 @@ type GmXhrCallbackApi<T extends XHResponseType = "text"> = (
 type GmXhrPromiseApi = (
   details: GMXmlHttpRequestDetails,
 ) => Promise<GmXhrResponse> & { abort?: () => void };
-
-/** Allowlisted failure class: raw GM errors may carry response data. */
-type GmFetchAttempt = {
-  approach: "GM_xmlhttpRequest" | "GM.xmlHttpRequest";
-  category: string;
-};
-
-export type GmFetchFailure = {
-  error: Error;
-  host?: string;
-  method: string;
-  attempts: GmFetchAttempt[];
-};
-
-// Registered by the telemetry module; a direct import would form a cycle
-// through storage.ts, which reads this module's top-level constants.
-let gmFetchFailureHandler: ((failure: GmFetchFailure) => void) | undefined;
-
-export function setGmFetchFailureHandler(
-  handler: typeof gmFetchFailureHandler,
-): void {
-  gmFetchFailureHandler = handler;
-}
-
-const scriptHandler = getGMInfo()?.scriptHandler;
 
 export function getScriptTitle(): string {
   const safeGMInfo = getGMInfo();
@@ -112,10 +82,6 @@ function hasSupportedGmXhr(): boolean {
   return !!(getCallbackGmXhr() || getPromiseGmXhr());
 }
 
-export const IS_PROXY_ONLY_EXTENSION =
-  !(typeof IS_EXTENSION !== "undefined" && IS_EXTENSION) &&
-  (browserInfo.browser?.name === "Safari" ||
-    !["Tampermonkey", "Violentmonkey"].includes(scriptHandler));
 /**
  * Returns true when the GM4 promise-based API is available.
  *
@@ -160,14 +126,12 @@ function shouldUseGmXhr(
   if (!host) {
     const lowerUrl = url.toLowerCase();
     return (
-      lowerUrl.includes(YANDEX_API_HOST) ||
       lowerUrl.includes(GOOGLEVIDEO_HOST_SUFFIX) ||
       FREE_CORS_HOSTS.some((freeHost) => lowerUrl.includes(freeHost))
     );
   }
 
   return (
-    isHostOrSubdomain(host, YANDEX_API_HOST) ||
     isHostOrSubdomain(host, GOOGLEVIDEO_HOST_SUFFIX) ||
     FREE_CORS_HOSTS.some((freeHost) => isHostOrSubdomain(host, freeHost))
   );
@@ -415,25 +379,11 @@ async function executePromiseGmXhr(
   }
 }
 
-function throwGmFetchFailure(
-  urlStr: string,
-  method: string,
-  attempts: GmFetchAttempt[],
-): never {
+function throwGmFetchFailure(lastFailure: string): never {
   debug.warn("[GM_fetch] none of the GM approaches worked");
-  const lastCategory = attempts.at(-1)?.category;
-  const failure = new Error("All GM approaches failed", {
-    cause: lastCategory ? new Error(lastCategory) : undefined,
+  throw new Error("All GM approaches failed", {
+    cause: new Error(lastFailure),
   });
-  try {
-    gmFetchFailureHandler?.({
-      error: failure,
-      host: getRequestHost(urlStr),
-      method,
-      attempts,
-    });
-  } catch {}
-  throw failure;
 }
 
 async function gmXhrFetch(
@@ -450,7 +400,7 @@ async function gmXhrFetch(
     headerCount: Object.keys(headers).length,
   });
 
-  const attempts: GmFetchAttempt[] = [];
+  let lastFailure = "unavailable";
 
   const callbackGmXhr = getCallbackGmXhr<"blob">();
   if (callbackGmXhr) {
@@ -466,18 +416,13 @@ async function gmXhrFetch(
       );
     } catch (error) {
       if (isAbortError(error)) throw error;
-      attempts.push({
-        approach: "GM_xmlhttpRequest",
-        category: categorizeFailure(error),
-      });
+      lastFailure = categorizeFailure(error);
       debug.warn("[GM_fetch] callback-style GM_xmlhttpRequest failed", {
         url: urlStr,
         method,
         error: getGmXhrErrorMessage(error),
       });
     }
-  } else {
-    attempts.push({ approach: "GM_xmlhttpRequest", category: "unavailable" });
   }
 
   const promiseGmXhr = getPromiseGmXhr();
@@ -494,21 +439,16 @@ async function gmXhrFetch(
       );
     } catch (error) {
       if (isAbortError(error)) throw error;
-      attempts.push({
-        approach: "GM.xmlHttpRequest",
-        category: categorizeFailure(error),
-      });
+      lastFailure = categorizeFailure(error);
       debug.warn("[GM_fetch] promise-style GM.xmlHttpRequest failed", {
         url: urlStr,
         method,
         error: getGmXhrErrorMessage(error),
       });
     }
-  } else {
-    attempts.push({ approach: "GM.xmlHttpRequest", category: "unavailable" });
   }
 
-  throwGmFetchFailure(urlStr, method, attempts);
+  throwGmFetchFailure(lastFailure);
 }
 
 export async function GM_fetch(

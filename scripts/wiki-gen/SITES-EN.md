@@ -48,7 +48,7 @@ Available paths:
 Limitations:
 
 - Doesn't work in the video preview
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Piped
 
@@ -71,7 +71,7 @@ Available paths:
 Limitations:
 
 - Doesn't work in the video preview
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Preservetube
 
@@ -206,7 +206,7 @@ Available (sub)domains:
 
 Limitations:
 
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Vimeo
 
@@ -232,7 +232,7 @@ Available paths:
 
 Limitations:
 
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Xvideos
 
@@ -251,7 +251,7 @@ Available paths:
 
 Limitations:
 
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Xhamster
 
@@ -376,7 +376,7 @@ Available paths:
 Limitations:
 
 - The translation in the feed doesn't work (It only works in open videos)
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Rumble
 
@@ -409,7 +409,7 @@ Available paths:
 
 Limitations:
 
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Rutube
 
@@ -547,39 +547,6 @@ Available paths:
 Limitations:
 
 - Translation of live broadcasts is not available
-
-## Yandex Disk
-
-Status: [✅] Working
-
-Available (sub)domains:
-
-- `disk.yandex.ru`
-- `disk.yandex.kz`
-- `disk.yandex.com`
-- `disk.yandex.com.am`
-- `disk.yandex.com.ge`
-- `disk.yandex.com.tr`
-- `disk.yandex.by`
-- `disk.yandex.az`
-- `disk.yandex.co.il`
-- `disk.yandex.ee`
-- `disk.yandex.lt`
-- `disk.yandex.lv`
-- `disk.yandex.md`
-- `disk.yandex.net`
-- `disk.yandex.tj`
-- `disk.yandex.tm`
-- `disk.yandex.uz`
-
-Available paths:
-
-- /i/FILE_ID
-
-Limitations:
-
-- It only works with public links
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
 
 ## OK.ru
 
@@ -744,7 +711,7 @@ Available paths:
 
 Limitations:
 
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Kick
 
@@ -777,7 +744,7 @@ Available paths:
 
 Limitations:
 
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Epicgames
 
@@ -831,7 +798,7 @@ Available paths:
 
 Limitations:
 
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Udemy
 
@@ -913,7 +880,7 @@ Available paths:
 
 Limitations:
 
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Dzen
 
@@ -964,7 +931,7 @@ Available paths:
 
 Limitations:
 
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Artstation
 
@@ -1081,18 +1048,6 @@ Available paths:
 
 - /f/VIDEO_ID
 
-## Kinopoisk
-
-Status: [✅] Working
-
-Available (sub)domains:
-
-- `kinopoisk.ru`
-
-Limitations:
-
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
-
 ## Imdb
 
 Status: [✅] Working
@@ -1132,7 +1087,7 @@ Available paths:
 
 Limitations:
 
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Deeplearningai
 
@@ -1270,7 +1225,7 @@ Available paths:
 
 Limitations:
 
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## AcFun
 
@@ -1287,7 +1242,7 @@ Available paths:
 
 Limitations:
 
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## GETTR
 
@@ -1341,7 +1296,7 @@ Available paths:
 
 Limitations:
 
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Naver TV
 
@@ -1385,7 +1340,7 @@ Available paths:
 
 Limitations:
 
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Snapchat
 
@@ -1402,7 +1357,7 @@ Available paths:
 
 Limitations:
 
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Beacon
 
@@ -1427,7 +1382,7 @@ Available (sub)domains:
 
 Limitations:
 
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Craftsy
 
@@ -1457,7 +1412,7 @@ Available paths:
 
 Limitations:
 
-- To ensure that the script works, you need to [enable the "Bypass Media CSP" setting](https://github.com/ilyhalight/voice-over-translation/wiki/%5BEN%5D-FAQ) in the extension or delete the CSP in another way
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## NZ Herald
 
@@ -1497,6 +1452,14 @@ Available (sub)domains:
 Available paths:
 
 - /profile/USER/post/POST_ID
+
+## Ted
+
+Status: [✅] Working
+
+Available (sub)domains:
+
+- 
 
 ## Direct link to MP4/WEBM
 

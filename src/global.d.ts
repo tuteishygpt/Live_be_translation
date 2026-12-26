@@ -6,13 +6,6 @@ declare global {
   /** `true` in the WXT extension build, `false` in the userscript build. */
   const IS_EXTENSION: boolean;
   const AVAILABLE_LOCALES: import("./types/localization").LangOverride[];
-  const REPO_BRANCH: "master" | "dev";
-
-  /**
-   * Build-time injected comma-separated author list (from `src/headers.json`).
-   * Present in both userscript and extension builds.
-   */
-  const VOT_AUTHORS: string;
 
   /**
    * Build-time injected extension/userscript version (from `src/headers.json`).

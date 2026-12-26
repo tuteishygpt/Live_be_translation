@@ -1,15 +1,11 @@
 import { type JSX, mergeProps } from "solid-js";
-import {
-  localizationProvider,
-  t,
-} from "../../localization/localizationProvider";
+import { t } from "../../localization/localizationProvider";
 import { setSettings, settings } from "../../stores/settings";
 import { Switch } from "../Control/Switch";
 import { SettingsSection } from "./SettingsSection";
 
 export type SettingsMiscSectionProps = {
   onChangeTranslateAPIErrors?: (checked: boolean) => void;
-  onChangeSendErrorReports?: (checked: boolean) => void;
   onChangeNewAudioPlayer?: (checked: boolean) => void;
   onChangeOnlyBypassMediaCSP?: (checked: boolean) => void;
   isAudioContextSupported?: boolean;
@@ -28,24 +24,6 @@ export function SettingsMiscSection(
 
   return (
     <SettingsSection title={t("miscSettings")}>
-      <Switch
-        heading={t("VOTTranslateAPIErrors")}
-        hidden={localizationProvider.lang === "ru"}
-        checked={settings.translateAPIErrors}
-        onChange={(checked) => {
-          setSettings("translateAPIErrors", checked);
-          finalProps.onChangeTranslateAPIErrors?.(checked);
-        }}
-      />
-      <Switch
-        heading={t("sendErrorReports")}
-        description={t("sendErrorReportsDescription")}
-        checked={settings.sendErrorReports}
-        onChange={(checked) => {
-          setSettings("sendErrorReports", checked);
-          finalProps.onChangeSendErrorReports?.(checked);
-        }}
-      />
       <Switch
         heading={t("VOTNewAudioPlayer")}
         description={

@@ -1,6 +1,5 @@
 import { defineConfig } from "wxt";
 import headers from "./src/headers.json";
-import { debugIdPlugin } from "./vite/lib/debug-id";
 import { buildDefine, getBuildConfig, resolveDebugMode } from "./vite/lib/env";
 import {
   getFirefoxSpecificSettings,
@@ -16,15 +15,12 @@ import {
 } from "./vite/lib/extension/manifest-helpers";
 import {
   getReleaseDownloadBase,
-  SOURCEMAP_DIR,
   sharedCssOptions,
   sharedResolveAlias,
   viteCacheDir,
 } from "./vite/lib/paths";
-import {
-  sharedVitePlugins,
-  solidPluginOptions,
-} from "./vite/lib/vite-base-config";
+import { stripVendorServicesPlugin } from "./vite/lib/strip-vendor-services";
+import { solidPluginOptions } from "./vite/lib/vite-base-config";
 
 const CHROME_EXTENSION_KEY =
   "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3IITn/V9BfBfaSk1oNpgoUNADzm15zSyWJ/a+bSnp5SkGAziTle3efpSWFTzpfmUnN+LyQeuXsgGqLJ6N8BeXA4g/Gh+J3gcZAgeSOaWmI7zbaXKrAyUo6irOyXaXNr4z+EuH6hqxNd7N5gv/XjaE0fGd9brepbKUoImFa5GnBE/xT6hnLPjwMYYO0tYBi7Om1Z2+Em4SvwixIK42cGxt0v6RwcE3isJ9Yt3Hm28fndfwaN6UO9C5NTXrYrlO2ivDX5njhjnVUXTM4oyy0NifcibYl0e2Au2e5xDLq0R7EkfWuW4mF3xzQi3D+R1A3pqAnMUIWDKt5bu8BmlhGzc3wIDAQAB";
@@ -95,9 +91,10 @@ export default defineConfig({
     const chromeManifest = { ...manifest, minimum_chrome_version: "111" };
     if (config.IS_STORE_BUILD) return chromeManifest;
 
+    const downloadBase = getReleaseDownloadBase(config.RELEASE_TAG);
     return {
       ...chromeManifest,
-      update_url: `${getReleaseDownloadBase(config.REPO_BRANCH)}/update.xml`,
+      ...(downloadBase && { update_url: `${downloadBase}/update.xml` }),
       key: CHROME_EXTENSION_KEY,
     };
   },
@@ -111,16 +108,7 @@ export default defineConfig({
 
     return {
       cacheDir: viteCacheDir(`wxt-${env.browser}-${env.mode}`),
-      plugins: [
-        ...sharedVitePlugins,
-        debugIdPlugin({
-          variant: env.browser === "firefox" ? "firefox" : "chrome",
-          // Only content scripts report errors through telemetry.
-          registerChunk: ({ facadeModuleId }) =>
-            !facadeModuleId?.includes("/entrypoints/background"),
-          sourcemapDir: debug ? undefined : SOURCEMAP_DIR,
-        }),
-      ],
+      plugins: [stripVendorServicesPlugin()],
       resolve: {
         alias: sharedResolveAlias,
         dedupe: ["solid-js", "solid-js/web", "solid-js/store"],
@@ -131,9 +119,7 @@ export default defineConfig({
         isExtension: true,
         browser: env.browser === "firefox" ? "firefox" : "chrome",
         availableLocales: await getLocaleCodes(),
-        repoBranch: getBuildConfig(env.mode).REPO_BRANCH,
         version,
-        authors: String(headers.author || ""),
       }),
       build: {
         target: ["chrome106", "firefox106"],
@@ -141,7 +127,7 @@ export default defineConfig({
         reportCompressedSize: false,
         chunkSizeWarningLimit: 700,
         minify: debug ? false : "oxc",
-        sourcemap: debug ? "inline" : "hidden",
+        sourcemap: debug ? "inline" : false,
       },
     };
   },

@@ -105,8 +105,8 @@ export function isAbortError(err: unknown): boolean {
 }
 
 /**
- * Coarse, content-free failure class (safe to send in telemetry). Raw errors
- * may carry response data, so only fixed labels are ever derived from them.
+ * Coarse, content-free failure class. Raw errors may carry response data, so
+ * only fixed labels are ever derived from them.
  */
 export function categorizeFailure(error: unknown): string {
   if (!error) return "unknown";

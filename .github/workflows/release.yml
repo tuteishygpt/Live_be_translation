@@ -60,12 +60,14 @@ jobs:
           AMO_API_KEY: ${{ secrets.AMO_API_KEY }}
           AMO_API_SECRET: ${{ secrets.AMO_API_SECRET }}
           CHROME_EXTENSION_ID: dnioaagdjgpcokckfpokpndoblenmfcg
+          RELEASES_URL: ${{ github.server_url }}/${{ github.repository }}/releases
       - name: Build
         if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.sign_firefox != 'true' }}
         run: bun run autobuild
         env:
           GITHUB_REF_NAME: ${{ env.RELEASE_TAG }}
           CHROME_EXTENSION_ID: dnioaagdjgpcokckfpokpndoblenmfcg
+          RELEASES_URL: ${{ github.server_url }}/${{ github.repository }}/releases
       # Signing uploads a new version to AMO, which fails for a version that was
       # already signed. Reuse the signed file AMO keeps for this version instead.
       - name: Download signed XPI from AMO
@@ -74,16 +76,6 @@ jobs:
         env:
           AMO_API_KEY: ${{ secrets.AMO_API_KEY }}
           AMO_API_SECRET: ${{ secrets.AMO_API_SECRET }}
-      - name: Upload sourcemaps to Bugsink
-        continue-on-error: true
-        run: >-
-          bunx @sentry/cli@2 --url "$BUGSINK_URL" sourcemaps
-          --org bugsinkhasnoorgs --project "$BUGSINK_PROJECT"
-          upload .output/sourcemaps
-        env:
-          BUGSINK_URL: https://ingest.nirel.cc/
-          BUGSINK_PROJECT: "vot-ext"
-          SENTRY_AUTH_TOKEN: ${{ secrets.BUGSINK_AUTH_TOKEN }}
       - name: Upload .output artifacts
         uses: actions/upload-artifact@v7
         with:

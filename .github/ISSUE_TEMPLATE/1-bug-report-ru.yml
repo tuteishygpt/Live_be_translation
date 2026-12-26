@@ -22,7 +22,7 @@ body:
   - type: checkboxes
     attributes:
       label: Есть ли issue, связанная с этой проблемой?
-      description: Пожалуйста, [поищите здесь](https://github.com/ilyhalight/voice-over-translation/issues) чтобы узнать, существует ли уже issue, связанная с вашей проблемой.
+      description: Пожалуйста, поищите среди обращений чтобы узнать, существует ли уже issue, связанная с вашей проблемой.
       options:
         - label: Я изучил существующие issues.
           required: true

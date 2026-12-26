@@ -1,13 +1,5 @@
 import { browser, type Browser } from "wxt/browser";
 import debug from "../../utils/debug";
-import {
-  filterYandexHeadersForDnr,
-  isYandexApiHostname,
-  normalizeHeaderName,
-  SUPPRESSED_UA_CH_HEADERS,
-} from "../shared/yandexHeaders";
-
-const DNR_RULE_ID_YANDEX_HEADERS = 9001;
 const DNR_RULE_ID_YOUTUBEI_ORIGIN = 9002;
 const DNR_RULE_ID_GOOGLEVIDEO_HEADERS = 9003;
 const dnrAppliedSignatures = new Map<number, string>();
@@ -25,6 +17,10 @@ const YOUTUBEI_BASE_HEADERS: DnrRequestHeader[] = [
 const GOOGLEVIDEO_BASE_HEADERS: DnrRequestHeader[] = [
   { header: "x-client-data", operation: "remove" },
 ];
+
+function normalizeHeaderName(name: string): string {
+  return String(name || "").trim();
+}
 
 const FORBIDDEN_HEADERS = new Set(["user-agent", "origin", "referer"]);
 
@@ -91,46 +87,6 @@ async function queueDnrSessionRuleUpdate(
     () => {},
   );
   return update;
-}
-
-export async function ensureDnrHeaderRuleForYandex(
-  url: string,
-  forbiddenHeaders: Record<string, string>,
-): Promise<void> {
-  let hostname = "";
-  try {
-    hostname = new URL(url).hostname;
-  } catch {
-    return;
-  }
-  if (!isYandexApiHostname(hostname)) return;
-
-  const requestHeaders: DnrRequestHeader[] = [
-    { header: "Origin", operation: "remove" },
-    { header: "Referer", operation: "remove" },
-    ...SUPPRESSED_UA_CH_HEADERS.map(
-      (h): DnrRequestHeaderRemove => ({ header: h, operation: "remove" }),
-    ),
-  ];
-
-  for (const [header, value] of Object.entries(
-    filterYandexHeadersForDnr(forbiddenHeaders),
-  )) {
-    requestHeaders.push({
-      header: normalizeHeaderName(header),
-      operation: "set",
-      value: String(value),
-    });
-  }
-
-  const signature = signatureFromDnrRequestHeaders(requestHeaders);
-  const rule = createHeaderRule(
-    DNR_RULE_ID_YANDEX_HEADERS,
-    requestHeaders,
-    "|https://api.browser.yandex.ru/",
-  );
-
-  await queueDnrSessionRuleUpdate(DNR_RULE_ID_YANDEX_HEADERS, signature, rule);
 }
 
 function isYoutubeMobileUrl(url: string): boolean {

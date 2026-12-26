@@ -4,13 +4,8 @@ import {
 } from "#modules/freePipeline/freeLipSyncPlayer.ts";
 import { matchesMedia } from "#utils/inputDevice.ts";
 import logger from "#utils/logger.ts";
-import { ACTUAL_COMPAT_VERSION, repositoryUrl } from "../config/config";
+import { ACTUAL_COMPAT_VERSION } from "../config/config";
 import { t } from "../localization/localizationProvider";
-import { captureException } from "../modules/telemetry/client";
-import {
-  getAudioFailureTags,
-  getTranslationTags,
-} from "../modules/telemetry/context";
 import { serializeProcessedSubtitles } from "../subtitles/standards";
 import type { Status } from "../types/components/votButton";
 import type { StorageData } from "../types/storage";
@@ -332,18 +327,6 @@ export class UIManager {
     }
 
     settingsView
-      .addEventListener("update:account", (account) => {
-        if (!this.videoHandler) {
-          return;
-        }
-
-        if (this.videoHandler.data) {
-          this.videoHandler.data.account = account;
-        }
-        if (this.videoHandler.votClient) {
-          this.videoHandler.votClient.provider.apiToken = account?.token;
-        }
-      })
       .addEventListener("change:autoTranslate", async (checked) => {
         const videoHandler = this.videoHandler;
         if (checked && videoHandler && !videoHandler.hasActiveSource()) {
@@ -454,64 +437,14 @@ export class UIManager {
           },
         );
       })
-      .addEventListener("change:proxyWorkerHost", (_value) => {
-        if (!this.videoHandler) {
-          return;
-        }
-
-        this.runDetached(
-          this.videoHandler.handleProxySettingsChanged("proxyWorkerHost"),
-          "Failed to apply proxyWorkerHost change",
-        );
-      })
-      .addEventListener("change:mediaProxyHost", () => {
-        if (!this.videoHandler) {
-          return;
-        }
-
-        this.runDetached(
-          this.videoHandler.handleProxySettingsChanged("mediaProxyHost"),
-          "Failed to apply mediaProxyHost change",
-        );
-      })
-      .addEventListener("select:proxyTranslationStatus", () => {
-        if (!this.videoHandler) {
-          return;
-        }
-
-        this.runDetached(
-          this.videoHandler.handleProxySettingsChanged(
-            "proxyTranslationStatus",
-          ),
-          "Failed to apply proxyTranslationStatus change",
-        );
-      })
       .addEventListener("change:useNewAudioPlayer", () => {
         void this.restartAudioPlayer();
       })
       .addEventListener("change:onlyBypassMediaCSP", () => {
         void this.restartAudioPlayer();
       })
-      .addEventListener("select:translationTextService", () => {
-        this.withSubtitlesWidget((widget) => {
-          widget.resetTranslationContext(true);
-        });
-      })
       .addEventListener("select:menuLanguage", async () => {
         await this.reloadMenu();
-      })
-      .addEventListener("click:bugReport", () => {
-        if (!this.videoHandler) {
-          return;
-        }
-
-        const params = new URLSearchParams(
-          this.videoHandler.collectReportInfo(),
-        ).toString();
-
-        globalThis
-          .open(`${repositoryUrl}/issues/new?${params}`, "_blank")
-          ?.focus();
       })
       .addEventListener("click:resetSettings", async () => {
         const valuesForClear = await votStorage.list();
@@ -562,7 +495,8 @@ export class UIManager {
         if (!blob) {
           throw new Error("Failed to synthesize audio for download");
         }
-        await downloadBlob(blob, `${filename}.mp3`, saveOptions);
+        const extension = blob.type === "audio/wav" ? "wav" : "mp3";
+        await downloadBlob(blob, `${filename}.${extension}`, saveOptions);
         return;
       }
 
@@ -574,16 +508,6 @@ export class UIManager {
       );
     } catch (err) {
       logger.error("Download translation failed:", err);
-      captureException(err, {
-        source: "audio",
-        operation: "downloadTranslation",
-        dedupeKey: download.videoId,
-        redactedMessage: "Translation audio download failed",
-        tags: {
-          ...getTranslationTags(videoHandler),
-          ...getAudioFailureTags(err, "save"),
-        },
-      });
       if (
         !isFreeTtsUrl(downloadUrl) &&
         !clickDownloadAnchor(downloadUrl, `${filename}.mp3`, {
@@ -645,13 +569,13 @@ export class UIManager {
 
   private async handleDownloadSubtitlesClick() {
     const videoHandler = this.videoHandler;
-    if (!videoHandler?.yandexSubtitles || !videoHandler.videoData) {
+    if (!videoHandler?.activeSubtitles || !videoHandler.videoData) {
       return;
     }
 
     const subsFormat = this.data.subtitlesDownloadFormat ?? "json";
     const subsContent = serializeProcessedSubtitles(
-      videoHandler.yandexSubtitles,
+      videoHandler.activeSubtitles,
       subsFormat,
       {
         assTitle:
@@ -751,12 +675,7 @@ export class UIManager {
   }
 
   private isLoadingText(text: string) {
-    const delayed = t("TranslationDelayed");
-    return (
-      typeof text === "string" &&
-      (text.includes(t("translationTake")) ||
-        (delayed ? text.includes(delayed) : false))
-    );
+    return typeof text === "string" && text.includes(t("translationTake"));
   }
 
   transformBtn(status: Status, text: string) {

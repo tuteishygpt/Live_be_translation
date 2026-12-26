@@ -26,7 +26,7 @@ afterEach(() => vi.unstubAllGlobals());
 test.each([
   "https://translate.googleapis.com/translate_a/t",
   "https://edge.microsoft.com/translate/translatetext",
-  "https://api.mymemory.translated.net/get",
+  "https://translate.google.com/translate_tts",
 ])("requests %s through the extension", async (url) => {
   const { GM_fetch } = await import("../src/utils/gm");
   const response = await GM_fetch(url);

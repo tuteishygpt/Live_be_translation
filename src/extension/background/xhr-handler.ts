@@ -17,12 +17,10 @@ import {
 } from "../shared/bodySerialization";
 import { PORT_NAME } from "../shared/constants";
 import {
-  ensureDnrHeaderRuleForYandex,
   ensureDnrOriginStripRuleForYoutubei,
   ensureDnrStripRuleForGooglevideo,
   isForbiddenToSetViaFetch,
 } from "./dnr-rules";
-import { isTelemetryBlocked } from "./telemetry-guard";
 
 type XhrStartMessage = {
   type: "start";
@@ -541,14 +539,9 @@ export function registerXhrPortListener(): void {
           : "follow";
 
       try {
-        if (await isTelemetryBlocked(url)) {
-          throw new Error("Blocked: data collection is not permitted");
-        }
-
         try {
           await ensureDnrStripRuleForGooglevideo(url, forbiddenHeaders);
           await ensureDnrOriginStripRuleForYoutubei(url, forbiddenHeaders);
-          await ensureDnrHeaderRuleForYandex(url, forbiddenHeaders);
         } catch (e) {
           logger.warn(
             "[VOT Extension] Failed to apply DNR header rules; requests may break:",

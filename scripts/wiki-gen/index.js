@@ -6,7 +6,8 @@ import { extraData, siteData, sitesBlackList } from "./data";
 import locales from "./locales";
 
 const availableSites = sites.filter(
-  (site) => !sitesBlackList.includes(site.host),
+  (site) =>
+    !sitesBlackList.includes(site.host) && !site.host.startsWith("yan"),
 );
 
 const MAX_VARIANTS = 256;
@@ -15,7 +16,6 @@ const REGEX_FLAGS = "dgimsuvy";
 const hostTitleMap = {
   nine_gag: "9GAG",
   mailru: "Mail.ru",
-  yandexdisk: "Yandex Disk",
   googledrive: "Google Drive",
   okru: "OK.ru",
   custom: "Direct link to MP4/WEBM",

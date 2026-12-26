@@ -1,13 +1,10 @@
 import path from "node:path";
-import { repositoryUrl } from "../../src/config/config.ts";
 
 export const ROOT_DIR = path.join(import.meta.dirname, "..", "..");
 export const SOURCE_DIR = path.resolve(ROOT_DIR, "src");
 
 export const DIST_DIR = path.resolve(ROOT_DIR, "dist");
 export const DIST_EXT_DIR = path.resolve(ROOT_DIR, "dist-ext");
-export const SOURCEMAP_DIR = "sourcemaps";
-export const EXT_SOURCEMAPS_DIR = path.resolve(DIST_EXT_DIR, SOURCEMAP_DIR);
 /** WXT `outDir` (wxt.config.ts): single folder for all release artifacts. */
 export const OUTPUT_DIR = path.resolve(ROOT_DIR, ".output");
 
@@ -26,12 +23,13 @@ export const FIREFOX_XPI_PATH = path.join(DIST_EXT_DIR, FIREFOX_XPI_FILE);
 
 export const CHROME_ZIP_FILE = `${CHROME_EXTENSION_NAME}.zip`;
 
-const RELEASES_URL = `${repositoryUrl}/releases`;
-
-export function getReleaseDownloadBase(branch: string): string {
+/** Without RELEASES_URL the build has no update channel. */
+export function getReleaseDownloadBase(branch: string): string | undefined {
+  const releasesUrl = process.env.RELEASES_URL;
+  if (!releasesUrl) return undefined;
   return branch === "dev" || branch.includes("beta")
-    ? `${RELEASES_URL}/download/latest-prerelease`
-    : `${RELEASES_URL}/latest/download`;
+    ? `${releasesUrl}/download/latest-prerelease`
+    : `${releasesUrl}/latest/download`;
 }
 
 export function viteCacheDir(name: string): string {

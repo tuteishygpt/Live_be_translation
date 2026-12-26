@@ -1,14 +1,9 @@
 {
   "name": "voice-over-translation",
   "version": "1.0.0",
-  "author": "Toil",
   "license": "MIT",
   "description": "Free open-source video voice-over translation & subtitles with Ukrainian (uk) and 29+ languages via WebSpeech API (Google Chrome & Microsoft Edge bidirectional fallback, multi-voice, lip-sync)",
   "type": "module",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/ilyhalight/voice-over-translation.git"
-  },
   "keywords": [
     "cli",
     "vot",

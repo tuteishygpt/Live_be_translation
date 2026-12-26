@@ -10,7 +10,7 @@ A free, non-commercial extension and userscript that automatically translates an
 
 ▶ **[Watch on YouTube (1:51, sound starts at 0:55)](https://youtu.be/Fy01HbfZBH8)**: downloading the ZIP, loading it into Chrome, then translating the 24-hour Harvard CS50 course into Ukrainian, starting from the middle of the video.
 
-## Key features of this fork
+## Key features
 
 1. **Full support for Ukrainian (`uk`) as the main target language**:
    - Translates and voices over videos from any language into Ukrainian and 29+ more languages (`uk`, `en`, `pl`, `de`, `fr`, `es`, `it`, `pt`, `cs`, `sk`, `bg`, `ro`, `hu`, `nl`, `sv`, `da`, `fi`, `no`, `el`, `tr`, `zh`, `ja`, `ko`, `ar`, `kk`, `hi`, `id`, `vi`, `th`, `he`).
@@ -23,7 +23,7 @@ A free, non-commercial extension and userscript that automatically translates an
 4. **Smooth timecode synchronisation (lip-sync `1.0x–1.25x`) and smart ducking**:
    - Every phrase is spoken exactly when it appears in the video, at a natural pace (`1.0x–1.25x`) and without artificial rushing, while the original audio track is automatically turned down during the voice-over.
 5. **A 100% free translation pipeline with no paid API keys**:
-   - Subtitles and interface phrases are translated through the free client services of Microsoft Edge Translator, Google GTX, FOSWLY and MyMemory.
+   - Subtitles and interface phrases are translated through the free client services of Microsoft Edge Translator and Google GTX.
 
 ## Installation
 

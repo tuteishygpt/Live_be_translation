@@ -37,7 +37,32 @@ export const FREE_AVAILABLE_TTS = [
   "vi",
   "th",
   "he",
+  "be",
 ] as const;
+
+/**
+ * Мови, які озвучує лише локальна модель. Її має тільки розширення, тож
+ * юзерскрипт і збірки без моделі цих мов не пропонують.
+ */
+const LOCAL_TTS_LANGS = new Set<string>(["be"]);
+
+export function isLocalTtsLang(langCode: string): boolean {
+  return LOCAL_TTS_LANGS.has(langCode.toLowerCase().split(/[-_]/)[0]);
+}
+
+function isTargetLangAvailable(langCode: string): boolean {
+  if (!(FREE_AVAILABLE_TTS as readonly string[]).includes(langCode)) {
+    return false;
+  }
+  if (!isLocalTtsLang(langCode)) return true;
+  const bundled = (globalThis as { __VOT_LOCAL_TTS_LANGS__?: unknown })
+    .__VOT_LOCAL_TTS_LANGS__;
+  return Array.isArray(bundled) && bundled.includes(langCode);
+}
+
+export function getAvailableTargetLangs(): string[] {
+  return FREE_AVAILABLE_TTS.filter(isTargetLangAvailable);
+}
 
 export type FreeResponseLang = (typeof FREE_AVAILABLE_TTS)[number] | ResponseLang;
 
@@ -109,7 +134,7 @@ export function sanitizeTargetLang(
     return safeFallback;
   }
 
-  if ((FREE_AVAILABLE_TTS as readonly string[]).includes(base)) {
+  if (isTargetLangAvailable(base)) {
     return base as ResponseLang;
   }
 
@@ -127,7 +152,7 @@ function resolveCalculatedResLang(baseLang: string): ResponseLang {
     return "uk" as ResponseLang;
   }
 
-  if ((FREE_AVAILABLE_TTS as readonly string[]).includes(normalized)) {
+  if (isTargetLangAvailable(normalized)) {
     return normalized as ResponseLang;
   }
 

@@ -1,7 +1,6 @@
 import { translateLines } from "#modules/translateText/service.ts";
 import { sanitizeTargetLang } from "#utils/localization.ts";
 import logger from "#utils/logger.ts";
-import YoutubeHelper from "@vot.js/ext/helpers/youtube";
 import type { ResponseLang } from "@vot.js/shared/types/data";
 import { SubtitlesProcessor } from "../../subtitles/processor";
 import type {
@@ -16,6 +15,7 @@ import {
   isMusicOnlyText,
 } from "./cueCleanup";
 import { formatSpeakerDescriptor, type SpeakerGender } from "./voices";
+import { planYoutubeTracks } from "./youtubeTracks";
 
 const DIALOGUE_TURN_RE =
   /^\s*(?:[-–—―]|>>|\[[^\]]+\]|[A-ZА-ЯІЇЄҐ][a-zа-яіїєґ0-9_ ]{1,18}:)\s*/u;
@@ -627,7 +627,7 @@ function getFreeSubtitlesOrigin(videoId: string, targetLang: string): string {
 
 /**
  * Чи підготував ці субтитри безкоштовний пайплайн саме для цього відео й мови.
- * `videoHandler.yandexSubtitles` може містити й доріжку, вибрану в меню (напр.
+ * `videoHandler.activeSubtitles` може містити й доріжку, вибрану в меню (напр.
  * оригінальну англійську), — озвучувати її не можна.
  */
 export function isFreeSubtitlesFor(
@@ -654,7 +654,7 @@ export function translateSubtitlesDuringPlayback(
 
   const video = videoHandler.video;
   const onTimeUpdate = () => {
-    if (videoHandler.yandexSubtitles !== subs) {
+    if (videoHandler.activeSubtitles !== subs) {
       video.removeEventListener("timeupdate", onTimeUpdate);
       followedSubtitles.delete(subs);
       return;
@@ -810,22 +810,14 @@ async function loadFreeTranslatedSubtitles(
   };
 
   if (videoHandler.site.host === "youtube") {
-    try {
-      const descriptors: SubtitleDescriptor[] = [
-        ...(YoutubeHelper.getSubtitles(targetLang) ?? []),
-        ...(YoutubeHelper.getSubtitles(
-          requestLang === "auto" ? "en" : requestLang,
-        ) ?? []),
-        ...videoSubtitles,
-      ];
-      const subtitles =
-        (await translateTrack(descriptors.find(isTargetTrack))) ??
-        (await translateTrack(
-          descriptors.find((d) => !d.translatedFromLanguage) ?? descriptors[0],
-        ));
-      if (subtitles) return subtitles;
-    } catch (err) {
-      logger.warn("[FreeSTT] Failed to resolve YouTube captions:", err);
+    const { ready, toTranslate } = planYoutubeTracks(targetLang, requestLang);
+    for (const track of [...ready, ...toTranslate.slice(0, 2)]) {
+      try {
+        const subtitles = await translateTrack(track);
+        if (subtitles) return subtitles;
+      } catch (err) {
+        logger.warn("[FreeSTT] Failed to resolve YouTube captions:", err);
+      }
     }
   }
 

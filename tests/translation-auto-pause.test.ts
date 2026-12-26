@@ -1,4 +1,10 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
+
+const { resolveSubtitles } = vi.hoisted(() => ({ resolveSubtitles: vi.fn() }));
+vi.mock("#modules/freePipeline/freeStt.ts", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  resolveFreeTranslatedSubtitlesForVideo: resolveSubtitles,
+}));
 
 import { VOTTranslationHandler } from "../src/core/translationHandler";
 import {
@@ -100,146 +106,60 @@ function installFakeDocument(visibilityState: "visible" | "hidden") {
   };
 }
 
-function createTranslationHandlerForResponse(
-  response: Record<string, unknown>,
-) {
-  const controller = new AbortController();
-  const handler = {
-    autoRetry: undefined as ReturnType<typeof setTimeout> | undefined,
-    data: { useLivelyVoice: false },
-    votClient: { translateVideo: async () => response },
-    isLivelyVoiceAllowed: () => false,
-    getAudioContext: () => undefined,
-    isYouTubeHosts: () => false,
-    ensureProxySettingsResolved: async () => undefined,
-    updateTranslationErrorMsg: async () => undefined,
-    hadAsyncWait: false,
-    notifier: { translationFailed: () => undefined },
-  };
-  return { handler, controller };
-}
-
 const videoData = { videoId: "video", duration: 10 };
 
 describe("translation auto-pause", () => {
-  test("ready first response never pauses playback", async () => {
-    const { handler, controller } = createTranslationHandlerForResponse({
-      translated: true,
-      remainingTime: 0,
-    });
-    const translationHandler = new VOTTranslationHandler(handler as never);
+  test("pauses once while translating, then reports missing subtitles", async () => {
+    resolveSubtitles.mockResolvedValueOnce(null);
     const playback = createPlaybackHandler();
-    let waitingCalls = 0;
+    const messages: unknown[] = [];
+    const handler = {
+      data: {},
+      getAudioContext: () => undefined,
+      isLivelyVoiceAllowed: () => false,
+      updateTranslationErrorMsg: async (error: unknown) => {
+        messages.push(error);
+      },
+    };
 
-    const result = await translationHandler.translateVideoImpl(
+    const result = await new VOTTranslationHandler(
+      handler as never,
+    ).translateVideoImpl(
       videoData as never,
       "en" as never,
-      "ru" as never,
-      null,
-      false,
-      controller.signal,
+      "en" as never,
+      new AbortController().signal,
       {
-        onTranslationWaiting: () => {
-          waitingCalls += 1;
-          pauseVideoForTranslation(playback as never);
-        },
+        onTranslationWaiting: () => pauseVideoForTranslation(playback as never),
       },
     );
 
-    expect(result).not.toBeNull();
-    expect(waitingCalls).toBe(0);
-    expect(playback.video.pauseCalls).toBe(0);
-    expect(playback.pausedByTranslation).toBe(false);
-  });
-
-  test("unfinished response with zero remaining time does not pause", async () => {
-    const { handler, controller } = createTranslationHandlerForResponse({
-      translated: false,
-      remainingTime: 0,
-      message: "processing",
-    });
-    const translationHandler = new VOTTranslationHandler(handler as never);
-    const playback = createPlaybackHandler();
-    let waitingCalls = 0;
-    let translateRequests = 0;
-    const translateVideo = handler.votClient.translateVideo;
-    handler.votClient.translateVideo = async () => {
-      translateRequests += 1;
-      return translateVideo();
-    };
-
-    const pending = translationHandler
-      .translateVideoImpl(
-        videoData as never,
-        "en" as never,
-        "ru" as never,
-        null,
-        false,
-        controller.signal,
-        {
-          onTranslationWaiting: () => {
-            waitingCalls += 1;
-            pauseVideoForTranslation(playback as never);
-          },
-        },
-      )
-      .catch(() => null);
-
-    // Let the response settle, then cancel the long retry.
-    setTimeout(() => controller.abort(), 0);
-    await pending;
-
-    expect(translateRequests).toBe(1);
-    expect(waitingCalls).toBe(0);
-    expect(playback.video.pauseCalls).toBe(0);
-    expect(playback.pausedByTranslation).toBe(false);
-  });
-
-  test("waiting response pauses once, then resume plays after readiness", async () => {
-    const { handler, controller } = createTranslationHandlerForResponse({
-      translated: false,
-      remainingTime: 5,
-      message: "processing",
-    });
-    const translationHandler = new VOTTranslationHandler(handler as never);
-    const playback = createPlaybackHandler();
-    let waitingCalls = 0;
-
-    const pending = translationHandler
-      .translateVideoImpl(
-        videoData as never,
-        "en" as never,
-        "ru" as never,
-        null,
-        false,
-        controller.signal,
-        {
-          onTranslationWaiting: () => {
-            waitingCalls += 1;
-            pauseVideoForTranslation(playback as never);
-            // Cancel the long retry so the test settles immediately.
-            controller.abort();
-          },
-        },
-      )
-      .catch(() => null);
-
-    await pending;
-    expect(waitingCalls).toBe(1);
+    expect(result).toBeNull();
     expect(playback.video.pauseCalls).toBe(1);
-    expect(playback.pausedByTranslation).toBe(true);
-
-    // Repeated "waiting" polls must not stack pauses.
-    pauseVideoForTranslation(playback as never);
-    expect(playback.video.pauseCalls).toBe(1);
-
-    // Translation became ready -> playback resumes exactly once.
-    resumeVideoAfterTranslation(playback as never);
-    expect(playback.video.playCalls).toBe(1);
-    expect(playback.pausedByTranslation).toBe(false);
+    expect(messages).toHaveLength(1);
+    expect(String(messages[0])).toContain("Subtitles");
 
     resumeVideoAfterTranslation(playback as never);
     expect(playback.video.playCalls).toBe(1);
+  });
+
+  test("an aborted translation shows no error", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const updateTranslationErrorMsg = vi.fn();
+
+    const result = await new VOTTranslationHandler({
+      getAudioContext: () => undefined,
+      updateTranslationErrorMsg,
+    } as never).translateVideoImpl(
+      videoData as never,
+      "en" as never,
+      "be" as never,
+      controller.signal,
+    );
+
+    expect(result).toBeNull();
+    expect(updateTranslationErrorMsg).not.toHaveBeenCalled();
   });
 
   test("requestTranslationAudio deduplicates waiting and respects manual play", async () => {
@@ -253,8 +173,6 @@ describe("translation auto-pause", () => {
         _videoData: unknown,
         _requestLang: unknown,
         _responseLang: unknown,
-        _translationHelp: unknown,
-        _shouldSendFailedAudio: unknown,
         _signal: unknown,
         options?: { onTranslationWaiting?: () => void },
       ) {
@@ -279,7 +197,6 @@ describe("translation auto-pause", () => {
       videoData: videoData as never,
       requestLang: "en" as never,
       responseLang: "ru" as never,
-      translationHelp: null,
       signal: controller.signal,
       onTranslationWaiting: () => {
         callbackCalls += 1;

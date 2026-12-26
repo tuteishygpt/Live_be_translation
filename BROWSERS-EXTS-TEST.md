@@ -11,8 +11,6 @@
 
 <!-- how to -->
 
-[firemonkey-how-to]: https://github.com/ilyhalight/voice-over-translation/wiki/%5BRU%5D-FAQ#%D0%BA%D0%B0%D0%BA-%D0%B8%D1%81%D0%BF%D0%BE%D0%BB%D1%8C%D0%B7%D0%BE%D0%B2%D0%B0%D1%82%D1%8C-%D1%80%D0%B0%D1%81%D1%88%D0%B8%D1%80%D0%B5%D0%BD%D0%B8%D0%B5-%D1%81-firemonkey
-[user-js-and-css-how-to]: https://github.com/ilyhalight/voice-over-translation/wiki/%5BRU%5D-FAQ#%D0%BA%D0%B0%D0%BA-%D0%B8%D1%81%D0%BF%D0%BE%D0%BB%D1%8C%D0%B7%D0%BE%D0%B2%D0%B0%D1%82%D1%8C-%D1%80%D0%B0%D1%81%D1%88%D0%B8%D1%80%D0%B5%D0%BD%D0%B8%D0%B5-%D1%81-user-js-and-css
 [devmode-enable]: https://www.tampermonkey.net/faq.php#Q209
 
 ## Tested browsers and loaders
@@ -38,7 +36,6 @@ The extension has been tested in the following browsers:
 | ✅     | Vivaldi                   | 5.7.2921.63          | Windows, Linux          | Tampermonkey (MV2)                                                             |
 | ✅     | Safari                    | v15.6.1              | MacOS, iOS              | Userscripts, Tampermonkey                                                      |
 | ✅     | Kiwi Browser              | v116.0.5845.61       | Android                 | Tampermonkey (MV2)                                                             |
-| ✅     | Yandex Browser            | v24.4                | Windows                 | Tampermonkey (MV2), Tampermonkey (MV3)                                         |
 | ✅     | Arc                       | v1.6.1               | Windows                 | Tampermonkey (MV3)                                                             |
 | ✅     | Incognition               | v4.1.1.0 (v125)      | Windows                 | Tampermonkey (MV3), Tampermonkey (MV2)                                         |
 | ✅     | Iron                      | v105.0.5350.0        | Windows                 | Tampermonkey (MV2)                                                             |
@@ -57,8 +54,8 @@ Tested in the following userscript manager extensions:
 | ⚠️¹                                      | Safari  | [Userscripts][userscripts-safari]               |
 | ✅                                       | Any     | [Violentmonkey][violentmonkey-link]             |
 | ❔                                       | Any     | [AdGuard Userscripts][adguard-userscripts]      |
-| [Install guide][firemonkey-how-to]       | Firefox | [Firemonkey][firemonkey-link]                   |
+| -                                        | Firefox | [Firemonkey][firemonkey-link]                   |
 | ✅                                       | Firefox | [Greasemonkey][greasemonkey-link]               |
-| [Install guide][user-js-and-css-how-to]¹ | Any     | [User Javascript and CSS][user-js-and-css-link] |
+| -                                        | Any     | [User Javascript and CSS][user-js-and-css-link] |
 
 ¹ - Works in proxy mode, disabling the "Use audio download" feature may cause issues with newly requested translations.

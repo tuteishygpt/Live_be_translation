@@ -13,10 +13,8 @@ import {
 import {
   getYoutubeAudioFormatLanguage as getYoutubeAudioFormatLanguageTag,
   selectSmallestAudioFormat,
-} from "../audioDownloader/utils";
+} from "../utils/youtubeAudioFormat";
 import { localizationProvider } from "../localization/localizationProvider";
-import { captureException } from "../modules/telemetry/client";
-import { getTranslationTags } from "../modules/telemetry/context";
 import type { VideoData as RuntimeVideoData } from "../types/videoHandler";
 import debug from "../utils/debug";
 import { GM_fetch } from "../utils/gm";
@@ -24,7 +22,6 @@ import { cleanText } from "../utils/text";
 import { snapVolume01, volume01ToPercent } from "../utils/volume";
 import type { VideoHandler } from "../VideoHandler";
 import VOTLocalizedError from "../VOTLocalizedError";
-import { normalizeMediaProxyHost } from "../videoHandler/modules/proxyShared";
 import { isExternalVolumeHost } from "./hostPolicies";
 
 const FORCED_DETECTED_LANGUAGE_BY_HOST: Record<string, RequestLang> = {
@@ -485,24 +482,11 @@ export class VOTVideoManager {
   }
 
   private async fetchRawVideoData() {
-    const { site, data } = this.videoHandler;
-    try {
-      return await getVideoData(site, {
-        fetchFn: GM_fetch,
-        video: this.videoHandler.video,
-        language: localizationProvider.lang,
-        mediaProxy: normalizeMediaProxyHost(data?.mediaProxyHost),
-      });
-    } catch (err) {
-      captureException(err, {
-        source: "videoData",
-        operation: "getVideoData",
-        dedupeKey: globalThis.location.href,
-        redactedMessage: "getVideoData failed",
-        tags: getTranslationTags({ site, data }),
-      });
-      throw err;
-    }
+    return await getVideoData(this.videoHandler.site, {
+      fetchFn: GM_fetch,
+      video: this.videoHandler.video,
+      language: localizationProvider.lang,
+    });
   }
 
   async getVideoData() {
@@ -512,7 +496,6 @@ export class VOTVideoManager {
       videoId,
       host,
       title,
-      translationHelp = null,
       localizedTitle,
       description,
       detectedLanguage: possibleLanguage,
@@ -537,7 +520,6 @@ export class VOTVideoManager {
     );
 
     const videoData = {
-      translationHelp,
       isStream,
       duration:
         duration ||

@@ -1,19 +1,9 @@
 import type { ResponseLang } from "@vot.js/shared/types/data";
 import { createStore } from "solid-js/store";
 import {
-  DEFAULT_DETECT_SERVICE,
-  DEFAULT_TRANSLATION_SERVICE,
-} from "#modules/translateText/consts.ts";
-import type {
-  DetectService,
-  TranslateTextService,
-} from "#modules/translateText/types.ts";
-import {
   DEFAULT_AUTO_HIDE_DELAY,
   DEFAULT_AUTO_VOLUME,
   DEFAULT_SMART_DUCKING_STRENGTH,
-  MEDIA_PROXY_HOST,
-  PROXY_WORKER_HOST,
 } from "../config/config";
 import type { LangOverride } from "../localization/localizationProvider";
 import type { RawHotkey } from "../modules/hotkeys/types";
@@ -22,7 +12,6 @@ import type { Position } from "../types/components/votButton";
 import {
   AUTO_SUBTITLE_LANGUAGE_VALUE,
   type ResponseLanguageSubtitles,
-  type TranslateProxyStatus,
 } from "../types/storage";
 import type { SubtitleFontFamily, SubtitleFormat } from "../types/subtitles";
 import type { QuickAction } from "../ui/quickAction";
@@ -57,21 +46,13 @@ export type SettingsStore = {
   syncVolume: boolean;
   downloadWithName: boolean;
   sendNotifyOnComplete: boolean;
-  useAudioDownload: boolean;
-  translationService: TranslateTextService;
-  detectService: DetectService;
   // other
-  translateAPIErrors: boolean;
-  sendErrorReports: boolean;
   newAudioPlayer: boolean;
   onlyBypassMediaCSP: boolean;
   quickAction1: QuickAction;
   quickAction2: QuickAction;
   autoHideButtonDelay: number;
   buttonPos: Position;
-  proxyWorkerHost: string;
-  mediaProxyHost: string;
-  translateProxyEnabled: TranslateProxyStatus;
   // hotkeys
   translationHotkey: RawHotkey;
   subtitlesHotkey: RawHotkey;
@@ -90,8 +71,6 @@ export type SettingsStore = {
 
 export function createDefaultSettings(
   audioContextSupported = false,
-  sendErrorReports = typeof VOT_BUILD_VARIANT === "undefined" ||
-    VOT_BUILD_VARIANT !== "firefox",
 ): SettingsStore {
   return {
     // menu
@@ -121,21 +100,13 @@ export function createDefaultSettings(
     syncVolume: false,
     downloadWithName: isSupportGMXhr,
     sendNotifyOnComplete: false,
-    useAudioDownload: isSupportGMXhr,
-    translationService: DEFAULT_TRANSLATION_SERVICE,
-    detectService: DEFAULT_DETECT_SERVICE,
     // other
-    translateAPIErrors: true,
-    sendErrorReports,
     newAudioPlayer: audioContextSupported,
     onlyBypassMediaCSP: audioContextSupported,
     quickAction1: "subtitles",
     quickAction2: "none",
     autoHideButtonDelay: DEFAULT_AUTO_HIDE_DELAY,
     buttonPos: "default",
-    proxyWorkerHost: PROXY_WORKER_HOST,
-    mediaProxyHost: MEDIA_PROXY_HOST,
-    translateProxyEnabled: 0,
     // hotkeys
     translationHotkey: null,
     subtitlesHotkey: null,

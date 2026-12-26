@@ -1,20 +1,18 @@
-import { repositoryUrl } from "../../../src/config/config.ts";
 import { getAllMatches } from "../extension/manifest-helpers.ts";
 import { getReleaseDownloadBase } from "../paths.ts";
 import { getHeaders, type UserscriptHeader } from "./grants.ts";
 import type { LocaleHeadersFile } from "./locales.ts";
 
-type UserscriptBranch = "dev" | "master";
 type HeaderFieldValue = string | readonly string[] | undefined;
 
 function buildUserscriptMeta(
   filename: string,
-  repoBranch: UserscriptBranch,
-  repoUpdateBranch: UserscriptBranch,
+  version: string,
   localeEntries: Array<[string, LocaleHeadersFile]>,
 ): UserscriptHeader {
   const baseMeta = getHeaders<UserscriptHeader>();
-  const finalUrl = `${getReleaseDownloadBase(repoUpdateBranch)}/${filename}.user.js`;
+  const downloadBase = getReleaseDownloadBase(version);
+  const finalUrl = downloadBase && `${downloadBase}/${filename}.user.js`;
   const baseMatch = Array.isArray(baseMeta.match)
     ? baseMeta.match
     : [baseMeta.match];
@@ -22,10 +20,8 @@ function buildUserscriptMeta(
   const userscript: UserscriptHeader = {
     ...baseMeta,
     match,
-    homepageURL: repositoryUrl,
     updateURL: finalUrl,
     downloadURL: finalUrl,
-    supportURL: `${repositoryUrl}/issues`,
   };
 
   for (const [locale, headers] of localeEntries) {
@@ -33,38 +29,20 @@ function buildUserscriptMeta(
     userscript[`description:${locale}`] = headers.description;
   }
 
-  if (repoBranch === "dev") {
-    const baseConnect = userscript.connect;
-    let existing: string[];
-    if (Array.isArray(baseConnect)) {
-      existing = baseConnect;
-    } else if (baseConnect == null) {
-      existing = [];
-    } else {
-      existing = [baseConnect];
-    }
-    userscript.connect = Array.from(
-      new Set([...existing, "raw.githubusercontent.com"]),
-    );
-  }
-
   return userscript;
 }
 
 export function formatUserscriptHeader(options: {
   filename: string;
-  repoBranch: UserscriptBranch;
-  repoUpdateBranch: UserscriptBranch;
+  version: string;
   localeEntries: Array<[string, LocaleHeadersFile]>;
   grants: readonly string[];
 }): string {
   const meta = buildUserscriptMeta(
     options.filename,
-    options.repoBranch,
-    options.repoUpdateBranch,
+    options.version,
     options.localeEntries,
   );
-  const sourceUrl = `${repositoryUrl}.git`;
   const grants = [...options.grants];
   const orderedEntries: Array<[string, HeaderFieldValue]> = [
     ["name", meta.name],
@@ -74,7 +52,6 @@ export function formatUserscriptHeader(options: {
     ]),
     ["namespace", meta.namespace],
     ["version", meta.version],
-    ["author", meta.author],
     ["description", meta.description],
     ...options.localeEntries.map(([locale, value]): [string, string] => [
       `description:${locale}`,
@@ -82,9 +59,6 @@ export function formatUserscriptHeader(options: {
     ]),
     ["license", "MIT"],
     ["icon", meta.icon],
-    ["homepageURL", meta.homepageURL],
-    ["source", sourceUrl],
-    ["supportURL", meta.supportURL],
     ["downloadURL", meta.downloadURL],
     ["updateURL", meta.updateURL],
     ["match", meta.match],

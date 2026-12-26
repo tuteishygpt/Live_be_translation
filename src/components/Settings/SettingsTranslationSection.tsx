@@ -4,14 +4,6 @@ import {
 import { type JSX, mergeProps } from "solid-js";
 
 import {
-  DETECT_SERVICES,
-  TRANSLATE_TEXT_SERVICES,
-} from "#modules/translateText/consts.ts";
-import type {
-  DetectService,
-  TranslateTextService,
-} from "#modules/translateText/types.ts";
-import {
   localizationProvider,
   t,
 } from "../../localization/localizationProvider";
@@ -21,7 +13,6 @@ import { isSupportGMXhr } from "../../utils/gm";
 import {
   genSelectOptionsByLangs,
   Select,
-  type SelectOption,
 } from "../Control/Select";
 import { Slider } from "../Control/Slider";
 import { SliderLabel } from "../Control/SliderLabel";
@@ -56,9 +47,6 @@ export type SettingsTranslationSectionProps = {
   onSyncVolumeChange?: (checked: boolean) => void;
   onDownloadWithNameChange?: (checked: boolean) => void;
   onSendNotifyOnCompleteChange?: (checked: boolean) => void;
-  onUseAudioDownloadChange?: (checked: boolean) => void;
-  onTranslationServiceSelect?: (service: TranslateTextService) => void;
-  onDetectServiceSelect?: (service: DetectService) => void;
 };
 
 export function SettingsTranslationSection(
@@ -77,16 +65,6 @@ export function SettingsTranslationSection(
       (l) => l !== "auto",
     ) as readonly LanguageSelectKey[],
   );
-  const translationTextServiceOptions =
-    TRANSLATE_TEXT_SERVICES.map<SelectOption>((service) => ({
-      label: t(`services.${service}`),
-      value: service,
-    }));
-
-  const detectServiceOptions = DETECT_SERVICES.map<SelectOption>((service) => ({
-    label: t(`services.${service}`),
-    value: service,
-  }));
 
   const autoVolumeText = () =>
     `${settings.enabledSmartDucking ? settings.smartDuckingStrength : settings.autoVolume}%`;
@@ -108,11 +86,6 @@ export function SettingsTranslationSection(
     }
     return `${mins} хв`;
   };
-  const useAudioDownloadDescription = () =>
-    isSupportGMXhr
-      ? t("VOTUseAudioDownloadWarning")
-      : `${t("VOTUseAudioDownloadWarning")}. ${t("VOTNotSupportedByLoader")}`;
-
   return (
     <SettingsSection isOpen={true} title={t("translationSettings")}>
       <Switch
@@ -366,44 +339,6 @@ export function SettingsTranslationSection(
           finalProps.onSendNotifyOnCompleteChange?.(checked);
         }}
       />
-      <Switch
-        heading={t("VOTUseAudioDownload")}
-        description={useAudioDownloadDescription()}
-        disabled={!isSupportGMXhr}
-        checked={settings.useAudioDownload}
-        onChange={(checked) => {
-          setSettings("useAudioDownload", checked);
-          finalProps.onUseAudioDownloadChange?.(checked);
-        }}
-      />
-      <Select
-        title={t("VOTTranslationTextService")}
-        options={translationTextServiceOptions}
-        selectedValue={settings.translationService}
-        onSelect={(option) => {
-          const value = option.value as TranslateTextService;
-          setSettings("translationService", value);
-          finalProps.onTranslationServiceSelect?.(value);
-        }}
-      >
-        {t("VOTTranslationTextService")}
-        <br />
-        <vot-block class="vot-select-label__description">
-          {t("VOTNotAffectToVoice")}
-        </vot-block>
-      </Select>
-      <Select
-        title={t("VOTDetectService")}
-        options={detectServiceOptions}
-        selectedValue={settings.detectService}
-        onSelect={(option) => {
-          const value = option.value as DetectService;
-          setSettings("detectService", value);
-          finalProps.onDetectServiceSelect?.(value);
-        }}
-      >
-        {t("VOTDetectService")}
-      </Select>
     </SettingsSection>
   );
 }

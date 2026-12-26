@@ -1,7 +1,5 @@
 import type { ServiceConf } from "@vot.js/ext/types/service";
 import { getService } from "@vot.js/ext/utils/videoData";
-import { YANDEX_AUTH_ORIGIN } from "#modules/auth/consts.ts";
-import { captureException } from "#modules/telemetry/client.ts";
 import logger from "#utils/logger.ts";
 import { getOrCreateBootState } from "./bootstrap/bootState";
 import { initIframeInteractor } from "./bootstrap/iframeInteractor";
@@ -12,6 +10,7 @@ import { findConnectedContainerBySelector } from "./core/containerResolution";
 import debug from "./utils/debug";
 import { isIframe } from "./utils/iframeConnector";
 import { createIntervalIdleChecker } from "./utils/intervalIdleChecker";
+import { addStyle } from "./utils/addStyle";
 import { VideoObserver } from "./utils/VideoObserver";
 import { VideoHandler } from "./VideoHandler";
 
@@ -83,12 +82,11 @@ async function main(): Promise<void> {
     isIframe: isIframe(),
     href: String(globalThis.location.href || ""),
     origin: globalThis.location.origin,
-    authOrigin: YANDEX_AUTH_ORIGIN,
   });
 
   // FIX: Drive video player UI from blocking pointer events
   if (globalThis.location.hostname === "drive.google.com") {
-    GM_addStyle(`
+    addStyle(`
         section[data-fullscreen-control-supported="true"] {
             pointer-events: none !important;
         }
@@ -109,11 +107,7 @@ async function main(): Promise<void> {
   initIframeInteractor();
 
   logBootstrap("Loading extension", { mode: bootstrapMode });
-  if (bootstrapMode === "auth-eager") {
-    await ensureRuntimeActivated("auth-page", logBootstrap);
-  } else {
-    logBootstrap("Lazy bootstrap enabled; waiting for video detection");
-  }
+  logBootstrap("Lazy bootstrap enabled; waiting for video detection");
 
   bindObserverListeners({
     videoObserver,
@@ -144,10 +138,6 @@ export async function bootstrapContentScript(): Promise<void> {
     bootState.status = "failed";
     bootState.error = e;
     logger.error(e);
-    captureException(e, {
-      source: "bootstrap",
-      operation: "bootstrapContentScript",
-    });
   }
 }
 

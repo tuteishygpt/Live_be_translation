@@ -1,13 +1,6 @@
-import {
-  createDefaultUpdaterInfo,
-  setUpdaterInfo,
-} from "#modules/updater/store.ts";
 import { sanitizeTargetLang } from "#utils/localization.ts";
 import logger from "#utils/logger.ts";
-import { ACTUAL_COMPAT_VERSION, m3u8ProxyHost } from "../../config/config";
-import { getDefaultSendErrorReports } from "../../modules/telemetry/consent";
-import { updateAccount } from "../../stores/account";
-import { setLocale } from "../../stores/locale";
+import { ACTUAL_COMPAT_VERSION } from "../../config/config";
 import {
   createDefaultSettings,
   pickSettings,
@@ -15,28 +8,44 @@ import {
 } from "../../stores/settings";
 import type { LanguageSelectKey } from "../../types/components/select";
 import { normalizeButtonPosition } from "../../ui/buttonPlacement";
-import { IS_PROXY_ONLY_EXTENSION } from "../../utils/gm";
 import { updateConfig, votStorage } from "../../utils/storage";
 import { calculatedResLang } from "../../utils/utils";
 import type { VideoHandler } from "../../VideoHandler";
+
+/** Ключі вилучених функцій, які могли лишитися в сховищі. */
+const OBSOLETE_STORAGE_KEYS = [
+  "account",
+  "VOTSession",
+  "proxyWorkerHost",
+  "mediaProxyHost",
+  "m3u8ProxyHost",
+  "translateProxyEnabled",
+  "translateProxyEnabledDefault",
+  "translationService",
+  "useAudioDownload",
+  "translateAPIErrors",
+  "localePhrases",
+  "localeLang",
+  "localeHash",
+  "localeVersion",
+  "localeUpdatedAt",
+  "updaterInfo",
+  "sendErrorReports",
+  "detectService",
+];
 
 export async function init(this: VideoHandler) {
   if (this.initialized) return;
 
   const audioContextSupported = this.isAudioContextSupported;
 
+  await Promise.all(
+    OBSOLETE_STORAGE_KEYS.map((key) => votStorage.deleteRaw(key)),
+  );
+
   this.data = await votStorage.getValues({
-    ...createDefaultSettings(
-      audioContextSupported,
-      await getDefaultSendErrorReports(),
-    ),
-    m3u8ProxyHost,
-    translateProxyEnabledDefault: true,
+    ...createDefaultSettings(audioContextSupported),
     compatVersion: "",
-    account: {},
-    localeHash: "",
-    localeUpdatedAt: 0,
-    updaterInfo: createDefaultUpdaterInfo(),
   });
 
   if (this.data.compatVersion !== ACTUAL_COMPAT_VERSION) {
@@ -64,17 +73,11 @@ export async function init(this: VideoHandler) {
     await votStorage.set("subtitlesTranslationLanguage", "auto");
   }
 
-  updateAccount(this.data.account);
-  setLocale({
-    updatedAt: this.data.localeUpdatedAt,
-    hash: this.data.localeHash,
-  });
   setSettings({
     ...pickSettings(this.data),
     responseLanguage: sanitizedResponseLang,
     buttonPos: normalizeButtonPosition(this.data.buttonPos),
   });
-  setUpdaterInfo(this.data.updaterInfo);
 
   try {
     if (
@@ -99,17 +102,9 @@ export async function init(this: VideoHandler) {
   this.uiManager.data = this.data;
   logger.log("data from db:", this.data);
 
-  if (!this.data.translateProxyEnabled && IS_PROXY_ONLY_EXTENSION) {
-    this.data.translateProxyEnabled = 1;
-  }
-
   this.uiManager.initUI();
   this.uiManager.initUIEvents();
   this.uiManager.votOverlayView.overlayViewControls?.setButtonHidden(true);
-
-  void this.ensureProxySettingsResolved().catch((err) => {
-    logger.error("Failed to initialize translation client:", err);
-  });
 
   this.createPlayer();
 

@@ -17,7 +17,6 @@ export interface UserscriptHeader {
   name: string;
   namespace?: string;
   version: string;
-  author?: string;
   description?: string;
   icon?: string;
   match: string[] | string;
@@ -25,10 +24,8 @@ export interface UserscriptHeader {
   require?: string[] | string;
   connect?: string[] | string;
   grant?: string[] | string;
-  homepageURL?: string;
   updateURL?: string;
   downloadURL?: string;
-  supportURL?: string;
   [key: string]: string | string[] | undefined;
 }
 

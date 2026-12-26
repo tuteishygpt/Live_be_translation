@@ -14,9 +14,12 @@ async function writeChromeUpdatesManifest({
 }: {
   version: string;
   extensionId: string;
-}): Promise<string> {
+}): Promise<string | undefined> {
+  const downloadBase = getReleaseDownloadBase(version);
+  if (!downloadBase) return undefined;
+
   const updatesManifestPath = path.join(DIST_EXT_DIR, "update.xml");
-  const packageUrl = `${getReleaseDownloadBase(version)}/${CHROME_ZIP_FILE}`;
+  const packageUrl = `${downloadBase}/${CHROME_ZIP_FILE}`;
   const xml =
     `<?xml version='1.0' encoding='UTF-8'?>\n` +
     `<gupdate xmlns='http://www.google.com/update2/response' protocol='2.0'>\n` +
@@ -38,7 +41,6 @@ export async function finalizeChromeBuild(
   config: BuildConfig,
   headers: {
     version?: string;
-    author?: string;
   },
 ): Promise<void> {
   const version = String(headers.version || "");
@@ -52,5 +54,5 @@ export async function finalizeChromeBuild(
   });
 
   console.log(`Chrome package: ${zipPath}`);
-  console.log(`Chrome updates: ${updatesPath}`);
+  if (updatesPath) console.log(`Chrome updates: ${updatesPath}`);
 }

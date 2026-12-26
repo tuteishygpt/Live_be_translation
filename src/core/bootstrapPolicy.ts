@@ -1,10 +1,9 @@
-export type BootstrapMode = "skip" | "auth-eager" | "lazy";
+export type BootstrapMode = "skip" | "lazy";
 
 export type BootstrapPolicyInput = {
   isIframe: boolean;
   href: string;
   origin: string;
-  authOrigin: string;
 };
 
 function shouldSkipIframeBootstrap(input: BootstrapPolicyInput): boolean {
@@ -23,9 +22,6 @@ export function resolveBootstrapMode(
 ): BootstrapMode {
   if (shouldSkipIframeBootstrap(input)) {
     return "skip";
-  }
-  if (!input.isIframe && input.origin === input.authOrigin) {
-    return "auth-eager";
   }
   return "lazy";
 }

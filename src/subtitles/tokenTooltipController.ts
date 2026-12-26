@@ -1,4 +1,3 @@
-import { DEFAULT_TRANSLATION_SERVICE } from "#modules/translateText/consts.ts";
 import { translate } from "#modules/translateText/service.ts";
 import { sanitizeTargetLang } from "#utils/localization.ts";
 import logger from "#utils/logger.ts";
@@ -14,7 +13,6 @@ import {
   reparentShadowMount,
   type ShadowMount,
 } from "../ui/shadowMount";
-import { votStorage } from "../utils/storage";
 import { LEADING_PUNCTUATION_RE, TRAILING_PUNCTUATION_RE } from "./renderPlan";
 
 export type TokenTooltipContext = {
@@ -53,8 +51,7 @@ export class TokenTooltipController {
   constructor(options: TokenTooltipControllerOptions) {
     this.getContext = options.getContext;
     this.getTranslationService =
-      options.getTranslationService ??
-      (() => votStorage.get("translationService", DEFAULT_TRANSLATION_SERVICE));
+      options.getTranslationService ?? (() => Promise.resolve("msedge"));
     this.translateText = options.translateText ?? translate;
   }
 

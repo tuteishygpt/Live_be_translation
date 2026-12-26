@@ -14,18 +14,10 @@ type TranslationRequester = {
     videoData: VideoData,
     requestLang: RequestLang,
     responseLang: ResponseLang,
-    translationHelp: VideoData["translationHelp"],
-    shouldSendFailedAudio: boolean,
     signal: AbortSignal,
     options?: { onTranslationWaiting?: () => void },
   ): Promise<TranslationAudioResult | null>;
 };
-
-export function normalizeTranslationHelp(
-  translationHelp: VideoData["translationHelp"] | undefined,
-): VideoData["translationHelp"] {
-  return translationHelp ?? null;
-}
 
 export async function requestTranslationAudio(
   requester: TranslationRequester,
@@ -33,8 +25,6 @@ export async function requestTranslationAudio(
     videoData: VideoData;
     requestLang: RequestLang;
     responseLang: ResponseLang;
-    translationHelp: VideoData["translationHelp"] | undefined;
-    useAudioDownload?: boolean;
     signal: AbortSignal;
     onTranslationWaiting?: () => void;
   },
@@ -52,8 +42,6 @@ export async function requestTranslationAudio(
     options.videoData,
     options.requestLang,
     options.responseLang,
-    normalizeTranslationHelp(options.translationHelp),
-    !options.useAudioDownload,
     options.signal,
     { onTranslationWaiting },
   );

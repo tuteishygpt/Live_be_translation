@@ -2,7 +2,6 @@ import type { GMNotificationOptions } from "@toil/gm-types/types/notification/in
 import { localizationProvider, t } from "./localization/localizationProvider";
 import type { Phrase } from "./types/localization";
 import debug from "./utils/debug";
-import { getErrorMessage, isAbortError } from "./utils/errors";
 import { getScriptTitle } from "./utils/gm";
 
 type NotifySendOpts = {
@@ -57,13 +56,6 @@ function resolveLocalizedErrorFromObject(message: unknown): string | null {
   }
 
   return null;
-}
-
-function resolveLocalizedErrorMessage(message: unknown): string {
-  const localizedObjectMessage = resolveLocalizedErrorFromObject(message);
-  if (localizedObjectMessage) return localizedObjectMessage;
-
-  return t((getErrorMessage(message) || "requestTranslationFailed") as Phrase);
 }
 
 function trySendViaUserscriptApi(details: GMNotificationOptions): boolean {
@@ -144,26 +136,6 @@ export class Notifier {
         onclick: () => focusWindowSafely(),
       },
       { key: `translation_completed_${host}`, cooldownMs: 10_000 },
-    );
-  }
-
-  translationFailed(params: { videoId?: string; message?: unknown }): void {
-    const { videoId, message } = params;
-
-    if (isAbortError(message)) return;
-
-    const msg = resolveLocalizedErrorMessage(message);
-
-    this.send(
-      {
-        text: msg,
-        timeout: 8000,
-        silent: true,
-        tag: `VOTTranslationFailed_${videoId || "unknown"}`,
-        onclick: () => focusWindowSafely(),
-      },
-      // Errors can loop while polling; keep these non-spammy.
-      { key: `translation_failed_${videoId || "unknown"}`, cooldownMs: 30_000 },
     );
   }
 }
