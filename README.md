@@ -14,7 +14,6 @@ A free, open-source extension and userscript that automatically translates and v
 
 1. **Full support for Ukrainian (`uk`) as the main target language**:
    - Translates and voices over videos into 30 languages (`uk`, `en`, `pl`, `de`, `fr`, `es`, `it`, `pt`, `cs`, `sk`, `bg`, `ro`, `hu`, `nl`, `sv`, `da`, `fi`, `no`, `el`, `tr`, `zh`, `ja`, `ko`, `ar`, `kk`, `hi`, `id`, `vi`, `th`, `he`). The default is the language of your browser, so in a Ukrainian browser English videos are translated into Ukrainian. Another language can be chosen in the player menu.
-   - `ru` has been completely removed from the target languages for translation, voice-over and translated subtitles. It remains only as a source language, so that videos in it can be translated into Ukrainian or other languages, and as a menu language.
 2. **Works in Google Chrome and Microsoft Edge (MV3 extension and userscript)**. There are two kinds of voices, chosen in the player menu:
    - **Standard voices** (the default) are Google voices. They work in both browsers.
    - **Live voices** are the neural voices of Microsoft Edge, for example `uk-UA-OstapNeural` (male) and `uk-UA-PolinaNeural` (female). They work only in Edge; Chrome uses the Google voices instead.
@@ -33,9 +32,7 @@ A free, open-source extension and userscript that automatically translates and v
    - If a site does not load the sound this way, the speech is recognized while it plays, so the voice-over is a few seconds late.
    - Loud music and people talking at the same time can cause mistakes or missed phrases. The translation cannot be downloaded as a file.
    - This needs Chrome or Edge 135 or newer on a computer. The sound of the video goes to the browser's speech recognition service (Google or Microsoft). Protected (DRM) videos are not supported.
-7. **No Yandex**:
-   - The extension does not contact Yandex services and does not need a Yandex account. Yandex Disk and Kinopoisk pages are not supported.
-8. **The menu speaks your language**:
+7. **The menu speaks your language**:
    - The menu uses the language of your browser, or English if there is no translation for it. To choose another language, open **Settings → Appearance → Menu language**.
 
 ## Installation
