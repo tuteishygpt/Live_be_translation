@@ -12,6 +12,7 @@ import type { Position } from "../types/components/votButton";
 import {
   AUTO_SUBTITLE_LANGUAGE_VALUE,
   type ResponseLanguageSubtitles,
+  type VoiceGenderChoice,
 } from "../types/storage";
 import type { SubtitleFontFamily, SubtitleFormat } from "../types/subtitles";
 import type { QuickAction } from "../ui/quickAction";
@@ -27,6 +28,7 @@ export type SettingsStore = {
   autoTranslate: boolean;
   autoTranslateShorts: boolean;
   recognizeSpeech: boolean;
+  voiceGender: VoiceGenderChoice;
   autoPauseOnTranslate: boolean;
   autoSubtitles: boolean;
   dontTranslateLanguages: LanguageSelectKey[];
@@ -83,6 +85,7 @@ export function createDefaultSettings(
     autoTranslate: false,
     autoTranslateShorts: false,
     recognizeSpeech: false,
+    voiceGender: "auto",
     autoPauseOnTranslate: false,
     autoSubtitles: false,
     dontTranslateLanguages: [calculatedResLang],

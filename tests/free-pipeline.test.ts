@@ -9,7 +9,9 @@ const network = vi.hoisted(() => ({
   captions: [] as unknown[],
   requests: 0,
 }));
-const spoken = vi.hoisted(() => [] as { text: string; atMs: number }[]);
+const spoken = vi.hoisted(
+  () => [] as { text: string; atMs: number; speakerId?: string }[],
+);
 const synthesized = vi.hoisted(() => [] as string[]);
 const clock = vi.hoisted(() => ({ videoMs: 0 }));
 
@@ -23,7 +25,8 @@ vi.mock("#utils/gm.ts", async (importOriginal) => ({
       return Response.json(network.captions);
     }
     network.requests += 1;
-    if (!network.online) return new Response("Too Many Requests", { status: 429 });
+    if (!network.online)
+      return new Response("Too Many Requests", { status: 429 });
     if (url.includes("translatetext")) {
       const texts = JSON.parse(init.body ?? "[]") as string[];
       return Response.json(
@@ -56,7 +59,11 @@ vi.mock("../src/modules/freePipeline/freeTts", async (importOriginal) => ({
     onStart?: (plan: unknown) => void;
     onEnd?: () => void;
   }) => {
-    spoken.push({ text: options.text, atMs: clock.videoMs });
+    spoken.push({
+      text: options.text,
+      atMs: clock.videoMs,
+      speakerId: options.speakerId,
+    });
     options.onStart?.({ fallbackStage: 1, recommendedVideoRate: 1 });
     return await new Promise<boolean>((resolve) => {
       let settled = false;
@@ -331,6 +338,31 @@ describe("music cues", () => {
     expect(spoken.map((cue) => cue.text)).toEqual([
       "УКР(Welcome to the show, everyone.)",
     ]);
+  });
+
+  it("gives the words of two people in one line to different speakers", async () => {
+    const { handler, video, url } = createHandler([
+      line(">> But these two things here>> love these.", 0, 4000),
+    ]);
+    const controller = getFreeLipSyncController(handler);
+    await controller.activate(url);
+    await play(video, 0, 4000);
+    controller.stop();
+    expect(spoken).toHaveLength(2);
+    expect(spoken[0].text).toContain("But these two things here");
+    expect(spoken[0].text).not.toContain("love");
+  });
+
+  it("always speaks with the voice chosen in the settings", async () => {
+    const { handler, video, url } = createHandler([
+      line("Pause for a while.", 0, 4000),
+    ]);
+    Object.assign(handler.data as object, { voiceGender: "female" });
+    const controller = getFreeLipSyncController(handler);
+    await controller.activate(url);
+    await play(video, 0, 4000);
+    controller.stop();
+    expect(spoken.map((cue) => cue.speakerId)).toEqual(["female:0:0"]);
   });
 
   it("speaks a short phrase only once and replays it after a seek", async () => {

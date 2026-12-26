@@ -26,6 +26,12 @@ const WEIGHTS = {
   bias: -48.028,
 };
 const AVERAGE_FORMANT_SPACING = 1.1;
+/**
+ * Music under the speech makes the timbre of men look like that of women, but
+ * hardly changes the pitch: a voice below this one is rarely a woman's.
+ */
+const LOW_PITCH_HZ = 150;
+const LOW_PITCH_WEIGHT = 8;
 
 const FRAME_SLOT_MS = 40;
 const HISTORY_MS = 45_000;
@@ -40,6 +46,9 @@ const STEP_FRAMES = 6;
 const STEP_WINDOW_FRAMES = 12;
 const STEP_WEIGHT = 0.4;
 const MAX_STEP_SCORE = 4;
+/** With music or noise few frames are clear, so each of them tells more. */
+const DENSE_STEP_MS = 300;
+const MAX_SPARSE_GAIN = 3;
 /**
  * People get excited and speak higher: the longer one person has been speaking,
  * the more it takes to believe that this is somebody else.
@@ -63,8 +72,11 @@ function medianFormantSpacing(frames: readonly VoiceFrame[]): number {
 }
 
 /** Men can speak higher than women, so the lower part of the range decides. */
-export function judgeVoice(frames: readonly VoiceFrame[]): HeardVoice | null {
-  if (frames.length < MIN_FRAMES) return null;
+export function judgeVoice(
+  frames: readonly VoiceFrame[],
+  minFrames = MIN_FRAMES,
+): HeardVoice | null {
+  if (frames.length < minFrames) return null;
   const pitches = frames.map((frame) => frame.pitchHz);
   let score =
     WEIGHTS.bias +
@@ -75,9 +87,11 @@ export function judgeVoice(frames: readonly VoiceFrame[]): HeardVoice | null {
     for (const frame of frames) sum += frame.cepstrum[i];
     score += (weight * sum) / frames.length;
   });
+  const pitchHz = percentile(pitches, 0.5);
+  score += LOW_PITCH_WEIGHT * Math.min(0, Math.log2(pitchHz / LOW_PITCH_HZ));
   return {
     gender: score > 0 ? "female" : "male",
-    pitchHz: percentile(pitches, 0.5),
+    pitchHz,
     confidence: Math.abs(score),
     frameCount: frames.length,
   };
@@ -89,12 +103,15 @@ export class SpeakerVoiceHistory {
   private readonly frames = new Map<number, VoiceFrame>();
   private readonly turns = new Set<number>();
 
+  private lastMs = 0;
+
   get size(): number {
     return this.frames.size;
   }
 
   add(frame: VoiceFrame): void {
     this.frames.set(Math.round(frame.timeMs / FRAME_SLOT_MS), frame);
+    this.lastMs = Math.max(this.lastMs, frame.timeMs);
   }
 
   /** Another person may speak from this moment: after a question or a pause. */
@@ -102,7 +119,13 @@ export class SpeakerVoiceHistory {
     this.turns.add(Math.round(timeMs));
   }
 
+  /** Whether the sound has been analysed further than this moment. */
+  reaches(timeMs: number): boolean {
+    return this.lastMs > timeMs;
+  }
+
   clear(): void {
+    this.lastMs = 0;
     this.frames.clear();
     this.turns.clear();
   }
@@ -148,7 +171,11 @@ function findLastTurn(
     const start = Math.max(0, end - STEP_WINDOW_FRAMES);
     const voice = judgeVoice(frames.slice(start, end));
     if (!voice) continue;
-    const strength = STEP_WEIGHT * Math.min(MAX_STEP_SCORE, voice.confidence);
+    const stepMs = frames[end - 1].timeMs - frames[end - STEP_FRAMES].timeMs;
+    const strength =
+      STEP_WEIGHT *
+      Math.min(MAX_STEP_SCORE, voice.confidence) *
+      Math.min(MAX_SPARSE_GAIN, Math.max(1, stepMs / DENSE_STEP_MS));
     const step = voice.gender === "female" ? strength : -strength;
     const changePrice = getChangePrice(end - STEP_FRAMES, end - 1);
     const next = (same: typeof man, other: typeof man, gain: number) =>

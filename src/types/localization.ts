@@ -92,6 +92,10 @@ export type Phrase =
   | "VOTAutoTranslateShorts"
   | "VOTRecognizeSpeech"
   | "VOTRecognizeSpeechDesc"
+  | "VOTVoiceGender"
+  | "VOTVoiceGenderAuto"
+  | "VOTVoiceGenderMale"
+  | "VOTVoiceGenderFemale"
   | "VOTNothingToVoice"
   | "VOTAutoPauseOnTranslate"
   | "VOTAutoSubtitles"
@@ -363,6 +367,10 @@ export type Phrases = {
   VOTAutoTranslateShorts: string;
   VOTRecognizeSpeech: string;
   VOTRecognizeSpeechDesc: string;
+  VOTVoiceGender: string;
+  VOTVoiceGenderAuto: string;
+  VOTVoiceGenderMale: string;
+  VOTVoiceGenderFemale: string;
   VOTNothingToVoice: string;
   VOTAutoPauseOnTranslate: string;
   VOTAutoSubtitles: string;

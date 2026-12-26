@@ -6,6 +6,8 @@ import type { LanguageSelectKey } from "./components/select";
 import type { Position } from "./components/votButton";
 import type { SubtitleFontFamily, SubtitleFormat } from "./subtitles.ts";
 
+export type VoiceGenderChoice = "auto" | "male" | "female";
+
 export const AUTO_SUBTITLE_LANGUAGE_VALUE = "auto" as const;
 export const ORIGINAL_SUBTITLE_LANGUAGE_VALUE = "original" as const;
 
@@ -20,6 +22,7 @@ export const storageKeys = [
   "autoTranslate",
   "autoTranslateShorts",
   "recognizeSpeech",
+  "voiceGender",
   "autoPauseOnTranslate",
   "autoSubtitles",
   "dontTranslateLanguages",
@@ -80,6 +83,8 @@ export type StorageData = {
    * Google, а Edge — до Microsoft, тож в Edge це спершу вимкнено.
    */
   recognizeSpeech: boolean;
+  /** Voices like those in the video or always the same one. */
+  voiceGender: VoiceGenderChoice;
   autoPauseOnTranslate: boolean;
   autoSubtitles: boolean;
   dontTranslateLanguages: LanguageSelectKey[];

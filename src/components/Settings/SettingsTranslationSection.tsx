@@ -9,10 +9,12 @@ import {
 } from "../../localization/localizationProvider";
 import { setSettings, settings } from "../../stores/settings";
 import type { LanguageSelectKey } from "../../types/components/select";
+import type { VoiceGenderChoice } from "../../types/storage";
 import { isSupportGMXhr } from "../../utils/gm";
 import {
   genSelectOptionsByLangs,
   Select,
+  type SelectOption,
 } from "../Control/Select";
 import { Slider } from "../Control/Slider";
 import { SliderLabel } from "../Control/SliderLabel";
@@ -26,6 +28,7 @@ export type SettingsTranslationSectionProps = {
   onAutoTranslateChange?: (checked: boolean) => void;
   onAutoTranslateShortsChange?: (checked: boolean) => void;
   onRecognizeSpeechChange?: (checked: boolean) => void;
+  onVoiceGenderSelect?: (value: VoiceGenderChoice) => void;
   onAutoPauseOnTranslateChange?: (checked: boolean) => void;
   onAutoSubtitlesChange?: (checked: boolean) => void;
   onDontTranslateLanguagesChange?: (
@@ -67,6 +70,12 @@ export function SettingsTranslationSection(
       (l) => l !== "auto",
     ) as readonly LanguageSelectKey[],
   );
+
+  const voiceGenderOptions: SelectOption[] = [
+    { label: t("VOTVoiceGenderAuto"), value: "auto" },
+    { label: t("VOTVoiceGenderMale"), value: "male" },
+    { label: t("VOTVoiceGenderFemale"), value: "female" },
+  ];
 
   const autoVolumeText = () =>
     `${settings.enabledSmartDucking ? settings.smartDuckingStrength : settings.autoVolume}%`;
@@ -115,6 +124,18 @@ export function SettingsTranslationSection(
           finalProps.onRecognizeSpeechChange?.(checked);
         }}
       />
+      <Select
+        title={t("VOTVoiceGender")}
+        options={voiceGenderOptions}
+        selectedValue={settings.voiceGender}
+        onSelect={(option) => {
+          const value = option.value as VoiceGenderChoice;
+          setSettings("voiceGender", value);
+          finalProps.onVoiceGenderSelect?.(value);
+        }}
+      >
+        {t("VOTVoiceGender")}
+      </Select>
       <Switch
         heading={t("VOTAutoPauseOnTranslate")}
         checked={settings.autoPauseOnTranslate}

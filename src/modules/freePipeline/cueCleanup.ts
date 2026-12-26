@@ -13,6 +13,8 @@ const MUSIC_TAG_RE = new RegExp(
 const BARE_MUSIC_LINE_RE =
   /^[^\p{L}\p{N}]*(?:music (?:playing|plays)|грає музика)[^\p{L}\p{N}]*$/iu;
 const NOTES_ONLY_RE = new RegExp(`^[\\s${NOTE}]+$`, "u");
+/** Captions put it before the words of another person. */
+const SPEAKER_MARK_RE = />>/gu;
 const SPEAKABLE_RE = /[\p{L}\p{N}]/u;
 
 /** Музичні репліки з меншою паузою між ними вважаються одним фрагментом. */
@@ -44,7 +46,8 @@ function createLineSlicer(
     return { token, start, end: offset };
   });
   const tokensMatchText =
-    placed.length > 0 && placed.map(({ token }) => token.text).join("") === text;
+    placed.length > 0 &&
+    placed.map(({ token }) => token.text).join("") === text;
 
   return (from, to) => {
     const inside = tokensMatchText
@@ -91,11 +94,24 @@ function separateMusicTags(line: SubtitleLine): SubtitleLine[] {
       : hasSpeakableText(text),
   );
   if (kept.length === 1) {
-    return [
-      { ...kept[0], startMs: line.startMs, durationMs: line.durationMs },
-    ];
+    return [{ ...kept[0], startMs: line.startMs, durationMs: line.durationMs }];
   }
   return kept;
+}
+
+/** Two people in one line: each needs their own voice. */
+function splitSpeakers(line: SubtitleLine): SubtitleLine[] {
+  const marks = [...line.text.matchAll(SPEAKER_MARK_RE)].filter(({ index }) =>
+    hasSpeakableText(line.text.slice(0, index)),
+  );
+  if (marks.length === 0) return [line];
+
+  const slice = createLineSlicer(line);
+  const borders = [0, ...marks.map(({ index }) => index), line.text.length];
+  return borders
+    .slice(1)
+    .map((to, i) => slice(borders[i], to))
+    .filter(({ text }) => hasSpeakableText(text));
 }
 
 function splitOverlongLine(line: SubtitleLine): SubtitleLine[] {
@@ -153,6 +169,9 @@ function collapseMusic(lines: SubtitleLine[]): SubtitleLine[] {
 
 export function cleanupCuesForVoiceOver(lines: SubtitleLine[]): SubtitleLine[] {
   return collapseMusic(
-    lines.flatMap(separateMusicTags).flatMap(splitOverlongLine),
+    lines
+      .flatMap(splitSpeakers)
+      .flatMap(separateMusicTags)
+      .flatMap(splitOverlongLine),
   );
 }

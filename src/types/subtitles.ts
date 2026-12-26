@@ -107,6 +107,8 @@ export type SubtitleLine = {
   startMs: number;
   durationMs: number;
   speakerId: string;
+  /** The captions say that another person starts to speak here. */
+  isNewSpeaker?: boolean;
   tokens: SubtitleToken[];
   metadata?: SubtitleLineMetadata;
 };

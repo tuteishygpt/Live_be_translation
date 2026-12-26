@@ -26,7 +26,9 @@ const MIN_CLARITY = 0.75;
 /** Sound loaded in advance is analysed before it is heard. */
 const AHEAD_SAMPLE_RATE = 48_000;
 const AHEAD_HORIZON_SEC = 45;
-const AHEAD_FRAMES_PER_TICK = 10;
+/** How long the analysis may keep the page busy in one tick. */
+const AHEAD_BUDGET_MS = 20;
+const URGENT_AHEAD_BUDGET_MS = 50;
 
 /** How long a phrase may wait for the first sounds of a new person. */
 const NEW_VOICE_WAIT_MS = 700;
@@ -40,6 +42,17 @@ const MIN_FRAMES_FOR_NEW_PERSON = 40;
 const CERTAIN_FRAMES = 24;
 const CERTAIN_CONFIDENCE = 1.5;
 const MAX_PEOPLE = 4;
+/** A man and a woman differ more than the calm and excited voice of one. */
+const OTHER_PERSON_SEMITONES = 5;
+const MIN_OTHER_VOICE_FRAMES = 6;
+
+/** Captions mark a new person a little later than they start to speak. */
+const TURN_MARK_DELAY_MS = 250;
+const MIN_TURN_FRAMES = 4;
+/** In a talk of a man and a woman the next speaker is likely the other one. */
+const OTHER_PERSON_SCORE = 1.2;
+const CLEAR_TURN_SCORE = 1;
+const CERTAIN_TURN_FRAMES = 24;
 
 function semitonesBetween(a: number, b: number): number {
   return Math.abs(12 * Math.log2(a / b));
@@ -72,6 +85,11 @@ export class VoiceCast {
   /** `true` if both men and women have certainly spoken in the video. */
   get isMixed(): boolean {
     return this.certain.size > 1;
+  }
+
+  /** `true` if both men and women seem to speak in the video. */
+  get hasBoth(): boolean {
+    return this.pitches.male.length > 0 && this.pitches.female.length > 0;
   }
 
   clear(): void {
@@ -130,6 +148,13 @@ export class VideoVoiceListener {
     position: number;
   } | null = null;
   private isDecoding = false;
+  private isUrgent = false;
+  /** Protected sound: only what is loaded in advance can be analysed. */
+  private isCaptureRefused = false;
+  private readonly lastIndexes: Record<SpeakerGender, number> = {
+    male: 0,
+    female: 0,
+  };
 
   private readonly forget = () => {
     this.knownSegments = new WeakSet();
@@ -137,12 +162,14 @@ export class VideoVoiceListener {
     this.history.clear();
     this.cast.clear();
     this.lastSpeaker = null;
+    this.lastIndexes.male = 0;
+    this.lastIndexes.female = 0;
   };
 
   attach(video: HTMLVideoElement, context: AudioContext | null): void {
     this.detach();
-    if (!context) return;
     this.forget();
+    this.isCaptureRefused = false;
     this.video = video;
     this.context = context;
     // The same element shows another video or an advertisement
@@ -162,11 +189,114 @@ export class VideoVoiceListener {
    * The speaker of a phrase by what has been heard so far. Without any sound it
    * is the last known one or, at the very beginning, the guess from the text.
    */
-  speakerAt(endMs: number, fallbackSpeakerId?: string): string {
-    const voice = this.history.voiceAt(endMs, this.cast.isMixed);
+  speakerAt(
+    endMs: number,
+    fallbackSpeakerId?: string,
+    startMs = endMs,
+  ): string {
+    const usual = this.history.voiceAt(endMs, this.cast.isMixed);
+    const voice =
+      usual && (this.findOtherVoice(usual, startMs, endMs) ?? usual);
     return voice
       ? this.describe(voice, fallbackSpeakerId)
       : (this.lastSpeaker ?? fallbackSpeakerId ?? "male:0:0");
+  }
+
+  /**
+   * The speaker of the last of consecutive turns that captions mark. All the
+   * phrases of a turn belong to one person, so even a short remark is judged by
+   * its own sound. `null` if nothing is known about it.
+   */
+  speakerOfTurn(
+    turns: ReadonlyArray<readonly [startMs: number, endMs: number]>,
+    fallbackSpeakerId?: string,
+  ): string | null {
+    let score = 0;
+    let voice: HeardVoice | null = null;
+    for (const [startMs, endMs] of turns) {
+      voice = this.judgeMarkedTurn(startMs, endMs);
+      const heard = voice
+        ? voice.confidence * (voice.gender === "female" ? 1 : -1)
+        : 0;
+      const isAnswer = this.cast.hasBoth && Math.abs(score) >= CLEAR_TURN_SCORE;
+      score = heard - (isAnswer ? Math.sign(score) * OTHER_PERSON_SCORE : 0);
+    }
+    if (score === 0) return null;
+
+    const gender: SpeakerGender = score > 0 ? "female" : "male";
+    if (voice?.gender === gender) {
+      return this.describe(voice, fallbackSpeakerId);
+    }
+    this.lastSpeaker = formatSpeakerDescriptor(
+      gender,
+      this.lastIndexes[gender],
+      parseSpeakerDescriptor(fallbackSpeakerId).globalId,
+    );
+    return this.lastSpeaker;
+  }
+
+  /** Whether more sound can hardly change the opinion about a marked turn. */
+  hasHeardTurn(startMs: number, endMs: number): boolean {
+    if (this.history.reaches(endMs)) return true;
+    const voice = this.judgeMarkedTurn(startMs, endMs);
+    return (
+      voice !== null &&
+      voice.frameCount >= CERTAIN_TURN_FRAMES &&
+      voice.confidence >= CERTAIN_CONFIDENCE
+    );
+  }
+
+  private judgeMarkedTurn(startMs: number, endMs: number): HeardVoice | null {
+    return judgeVoice(
+      this.history.between(
+        startMs - TURN_MARK_DELAY_MS,
+        endMs - TURN_MARK_DELAY_MS,
+      ),
+      MIN_TURN_FRAMES,
+    );
+  }
+
+  /** Waits until the loaded sound of the nearest seconds is analysed. */
+  async hearAhead(lengthSec: number, timeoutMs: number): Promise<void> {
+    const deadline = performance.now() + timeoutMs;
+    this.isUrgent = true;
+    try {
+      while (this.hasUnheardBefore(lengthSec) && performance.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, TICK_MS));
+      }
+    } finally {
+      this.isUrgent = false;
+    }
+  }
+
+  private hasUnheardBefore(lengthSec: number): boolean {
+    if (!this.video) return false;
+    const untilSec = this.video.currentTime + lengthSec;
+    if (this.isDecoding) return true;
+    const sound = this.aheadSound;
+    if (sound) {
+      return sound.startSec + sound.position / AHEAD_SAMPLE_RATE < untilSec;
+    }
+    const next = this.findNextSegment(this.video);
+    return next !== undefined && next.startSec < untilSec;
+  }
+
+  /** A phrase that is clearly said by another person than the ones before. */
+  private findOtherVoice(
+    usual: HeardVoice,
+    startMs: number,
+    endMs: number,
+  ): HeardVoice | null {
+    const own = judgeVoice(
+      this.history.between(startMs, endMs),
+      MIN_OTHER_VOICE_FRAMES,
+    );
+    return own &&
+      own.gender !== usual.gender &&
+      own.confidence >= CERTAIN_CONFIDENCE &&
+      semitonesBetween(own.pitchHz, usual.pitchHz) >= OTHER_PERSON_SEMITONES
+      ? own
+      : null;
   }
 
   /** Whether the voice of a phrase itself, not of an earlier one, is known. */
@@ -204,7 +334,7 @@ export class VideoVoiceListener {
       if (voice) return this.describe(voice, fallbackSpeakerId);
       await new Promise((resolve) => setTimeout(resolve, TICK_MS));
     }
-    return this.speakerAt(endMs, fallbackSpeakerId);
+    return this.speakerAt(endMs, fallbackSpeakerId, startMs);
   }
 
   private judgeTurn(startMs: number, endMs: number): HeardVoice | null {
@@ -213,9 +343,11 @@ export class VideoVoiceListener {
   }
 
   private describe(voice: HeardVoice, fallbackSpeakerId?: string): string {
+    const index = this.cast.assign(voice);
+    this.lastIndexes[voice.gender] = index;
     this.lastSpeaker = formatSpeakerDescriptor(
       voice.gender,
-      this.cast.assign(voice),
+      index,
       parseSpeakerDescriptor(fallbackSpeakerId).globalId,
     );
     return this.lastSpeaker;
@@ -223,9 +355,9 @@ export class VideoVoiceListener {
 
   private listen(): void {
     const { video, context } = this;
-    if (!video || !context) return;
+    if (!video) return;
     this.listenAhead(video);
-    if (context.state !== "running") return;
+    if (this.isCaptureRefused || context?.state !== "running") return;
     if (video.paused || video.seeking) {
       this.heardUntilSec = context.currentTime;
       return;
@@ -235,8 +367,8 @@ export class VideoVoiceListener {
       if (track !== this.track) this.connect(context, track);
       this.analyseNewSound(context, video);
     } catch {
-      // The sound is protected: only the text can tell who speaks
-      this.detach();
+      this.isCaptureRefused = true;
+      this.disconnect();
     }
   }
 
@@ -244,7 +376,10 @@ export class VideoVoiceListener {
   private listenAhead(video: HTMLVideoElement): void {
     const sound = this.aheadSound;
     if (sound) {
-      for (let i = 0; i < AHEAD_FRAMES_PER_TICK; i++) {
+      const deadline =
+        performance.now() +
+        (this.isUrgent ? URGENT_AHEAD_BUDGET_MS : AHEAD_BUDGET_MS);
+      while (performance.now() < deadline) {
         const end = sound.position + FRAME_SAMPLES;
         if (end > sound.samples.length) {
           this.aheadSound = null;
@@ -262,14 +397,7 @@ export class VideoVoiceListener {
     }
     if (this.isDecoding) return;
 
-    const segments = getLoadedSegments(video);
-    const nowSec = video.currentTime;
-    const next = segments.find(
-      (segment, i) =>
-        !this.knownSegments.has(segment) &&
-        segment.startSec < nowSec + AHEAD_HORIZON_SEC &&
-        (segments[i + 1]?.startSec ?? Number.POSITIVE_INFINITY) > nowSec,
-    );
+    const next = this.findNextSegment(video);
     if (!next) return;
     this.knownSegments.add(next);
     const known = this.knownSegments;
@@ -284,6 +412,17 @@ export class VideoVoiceListener {
       .finally(() => {
         this.isDecoding = false;
       });
+  }
+
+  private findNextSegment(video: HTMLVideoElement): SoundSegment | undefined {
+    const segments = getLoadedSegments(video);
+    const nowSec = video.currentTime;
+    return segments.find(
+      (segment, i) =>
+        !this.knownSegments.has(segment) &&
+        segment.startSec < nowSec + AHEAD_HORIZON_SEC &&
+        (segments[i + 1]?.startSec ?? Number.POSITIVE_INFINITY) > nowSec,
+    );
   }
 
   private analyseNewSound(

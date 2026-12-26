@@ -29,6 +29,8 @@ import { planYoutubeTracks } from "./youtubeTracks";
 const DIALOGUE_TURN_RE =
   /^\s*(?:[-–—―]|>>|\[[^\]]+\]|[A-ZА-ЯІЇЄҐ][a-zа-яіїєґ0-9_ ]{1,18}:)\s*/u;
 
+const NEW_SPEAKER_RE = /^\s*>>/u;
+
 // Явні жіночі та чоловічі теги/імена у субтитрах
 const EXPLICIT_FEMALE_TAG_RE =
   /\b(?:woman|girl|female|lady|mother|mom|mum|wife|sister|daughter|actress|queen|princess|waitress|hostess|narrator\s*f|she|her|жінка|дівчина|дівчинка|ведуча|авторка|мати|мама|сестра|дружина|донька|акторка|пані|міс|місіс|бабуся|подруга|mary|sarah|emma|olivia|ava|sophia|emily|jessica|ashley|amanda|alice|claire|anna|maria|olena|iryna|natalia|tetiana|oksana|yulia|kateryna|daryna|alina|Вікторія|Олена|Анна|Марія|Ірина|Наталія|Тетяна|Оксана|Юлія|Катерина|Дарина|Аліна|Софія)\b/iu;
@@ -307,6 +309,9 @@ export function assignMultiVoiceSpeakers(
       ...t.line,
       text: t.cleanedText,
       speakerId: descriptor,
+      ...(NEW_SPEAKER_RE.test(t.sourceText || t.line.text) && {
+        isNewSpeaker: true,
+      }),
     };
   });
 }

@@ -24,7 +24,11 @@ import {
 import { getLiveSpeech, type LiveSpeechSubtitles } from "./liveSpeech";
 import { joinWavFiles, warmUpLocalSpeech } from "./localTts";
 import { VideoVoiceListener } from "./videoVoiceListener";
-import { parseSpeakerDescriptor, type VoiceEngine } from "./voices";
+import {
+  formatSpeakerDescriptor,
+  parseSpeakerDescriptor,
+  type VoiceEngine,
+} from "./voices";
 
 const FIRST_CUE_WAIT_MS = 900;
 const LOCAL_FIRST_CUE_WAIT_MS = 30_000;
@@ -73,6 +77,15 @@ export function parseFreeTtsUrl(url: string): {
 const NEW_TURN_PAUSE_MS = 1800;
 const MAX_LATE_START_MS = 1500;
 const MAX_SKIPPED_MS = 4000;
+
+/** Speaker marks in captions farther than this from a phrase are ignored. */
+const MAX_TURN_CUES = 40;
+const MAX_TURN_REACH_MS = 30_000;
+/** A few turns before a phrase tell who may be answering in it. */
+const TURNS_TO_JUDGE = 4;
+/** The voices of the first phrases are worth a short wait. */
+const HEAR_AHEAD_SEC = 15;
+const HEAR_AHEAD_TIMEOUT_MS = 3000;
 
 export class FreeLipSyncController {
   private readonly videoHandler: VideoHandler;
@@ -361,16 +374,74 @@ export class FreeLipSyncController {
     return [startMs, startMs + durationMs];
   }
 
+  /** `null` if the voice has to be chosen by the sound of the video. */
+  private get chosenSpeaker(): string | null {
+    const gender = this.videoHandler.data?.voiceGender;
+    return gender === "male" || gender === "female"
+      ? formatSpeakerDescriptor(gender, 0)
+      : null;
+  }
+
+  /**
+   * The turn of the phrase and a few turns before it, if captions mark every
+   * change of the speaker.
+   */
+  private getMarkedTurns(cue: SubtitleLine): [number, number][] {
+    const { cues } = this;
+    const index = cues.indexOf(cue);
+    const first = Math.max(0, index - MAX_TURN_CUES);
+    const starts: number[] = [];
+    for (let i = index; i >= first && starts.length < TURNS_TO_JUDGE; i--) {
+      if (cues[i].isNewSpeaker || i === 0) starts.unshift(i);
+    }
+    let end = index + 1;
+    while (
+      end < cues.length &&
+      end - index < MAX_TURN_CUES &&
+      !cues[end].isNewSpeaker
+    ) {
+      end += 1;
+    }
+    const isMarked =
+      cues[end]?.isNewSpeaker || starts.some((i) => cues[i].isNewSpeaker);
+    if (starts.length === 0 || !isMarked) return [];
+
+    const [cueStartMs, cueEndMs] = this.getSpokenRange(cue);
+    return starts.map((start, i) => {
+      const isLast = i === starts.length - 1;
+      const next = isLast ? end : starts[i + 1];
+      const endMs = cues[next]
+        ? this.getSpokenRange(cues[next])[0]
+        : this.getSpokenRange(cues[next - 1])[1];
+      const startMs = this.getSpokenRange(cues[start])[0];
+      return isLast
+        ? [
+            Math.max(startMs, cueStartMs - MAX_TURN_REACH_MS),
+            Math.min(endMs, cueEndMs + MAX_TURN_REACH_MS),
+          ]
+        : [startMs, endMs];
+    });
+  }
+
   private getSpeaker(cue: SubtitleLine): string {
+    const { chosenSpeaker } = this;
+    if (chosenSpeaker) return chosenSpeaker;
     const prepared = this.preparedSpeakers.get(cue);
     const leadMs = cue.startMs - (this.boundVideo?.currentTime ?? 0) * 1000;
     if (prepared && (prepared.isHeard || leadMs < LOCAL_VOICE_CHANGE_LEAD_MS)) {
       return prepared.speakerId;
     }
     const [startMs, endMs] = this.getSpokenRange(cue);
-    const speakerId = this.voiceListener.speakerAt(endMs, cue.speakerId);
+    const turns = this.getMarkedTurns(cue);
+    const turnSpeaker = this.voiceListener.speakerOfTurn(turns, cue.speakerId);
+    const speakerId =
+      turnSpeaker ??
+      this.voiceListener.speakerAt(endMs, cue.speakerId, startMs);
     if (this.usesLocalVoice) {
-      const isHeard = this.voiceListener.hasHeard(startMs, endMs);
+      const turn = turns.at(-1);
+      const isHeard = turn
+        ? this.voiceListener.hasHeardTurn(...turn)
+        : this.voiceListener.hasHeard(startMs, endMs);
       this.preparedSpeakers.set(cue, { speakerId, isHeard });
     }
     return speakerId;
@@ -443,6 +514,10 @@ export class FreeLipSyncController {
       liveSpeech.onInsert = () => this.preloadUpcomingCues();
       await liveSpeech.waitUntilReady();
       if (this.liveSpeech !== liveSpeech) return false;
+    }
+    if (!this.chosenSpeaker) {
+      await this.voiceListener.hearAhead(HEAR_AHEAD_SEC, HEAR_AHEAD_TIMEOUT_MS);
+      if (this.activeUrl !== freeUrl) return false;
     }
     this.videoHandler.activeSubtitles = resolvedSubs;
     this.needsNetworkPreload = !(await hasNativeWebSpeechVoiceForLang(
@@ -647,6 +722,8 @@ export class FreeLipSyncController {
     const [spokenFromMs, spokenToMs] = this.getSpokenRange(cue);
     if (
       !this.preparedSpeakers.has(cue) &&
+      !this.chosenSpeaker &&
+      this.getMarkedTurns(cue).length === 0 &&
       this.voiceListener.shouldHearOut(
         spokenFromMs,
         spokenToMs,

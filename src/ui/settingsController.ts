@@ -295,6 +295,9 @@ export class SettingsController {
             dispatch: (checked) =>
               this.events["change:recognizeSpeech"].dispatch(checked),
           }),
+          onVoiceGenderSelect: this.createPersistedSettingHandler({
+            storageKey: "voiceGender",
+          }),
           onAutoPauseOnTranslateChange:
             this.createAutoPauseOnTranslateHandler(),
           onAutoSubtitlesChange: this.createPersistedSettingHandler({

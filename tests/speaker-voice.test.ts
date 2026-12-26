@@ -4,7 +4,10 @@ import {
   SpeakerVoiceHistory,
   type VoiceFrame,
 } from "../src/modules/freePipeline/speakerVoice";
-import { VoiceCast } from "../src/modules/freePipeline/videoVoiceListener";
+import {
+  VideoVoiceListener,
+  VoiceCast,
+} from "../src/modules/freePipeline/videoVoiceListener";
 import {
   convertVoice,
   findPitchMarks,
@@ -172,6 +175,69 @@ describe("recognizing the speaker", () => {
     const { size } = history;
     for (const frame of frames) history.add(frame);
     expect(history.size).toBe(size);
+  });
+});
+
+describe("turns marked in captions", () => {
+  const LOW_MAN: Voice = { pitchHz: 110, formantSpacingHz: 1200 };
+  const CLEAR_WOMAN: Voice = { pitchHz: 230, formantSpacingHz: 1240 };
+
+  function listenTo(...turns: Array<[Voice | null, number]>) {
+    const listener = new VideoVoiceListener();
+    const { history } = listener as unknown as {
+      history: SpeakerVoiceHistory;
+    };
+    const ranges: [number, number][] = [];
+    let startMs = 1000;
+    for (const [voice, seconds] of turns) {
+      const endMs = startMs + seconds * 1000;
+      if (voice) {
+        // The marks are late, as in automatic captions
+        for (const frame of listen(speak(voice, seconds), startMs - 250)) {
+          history.add(frame);
+        }
+      }
+      ranges.push([startMs, endMs]);
+      startMs = endMs;
+    }
+    return ranges.map((_, i) =>
+      listener.speakerOfTurn(ranges.slice(Math.max(0, i - 3), i + 1)),
+    );
+  }
+
+  test("hears a short remark of a woman between the phrases of a man", () => {
+    expect(
+      listenTo([MAN, 9], [WOMAN, 0.5], [MAN, 6], [WOMAN, 2]).map(
+        (speaker) => speaker?.split(":")[0],
+      ),
+    ).toEqual(["male", "female", "male", "female"]);
+  });
+
+  test("the other person answers when their words are not clear", () => {
+    expect(
+      listenTo([MAN, 4], [WOMAN, 4], [null, 1], [null, 1]).map(
+        (speaker) => speaker?.split(":")[0],
+      ),
+    ).toEqual(["male", "female", "male", "female"]);
+  });
+
+  test("guesses nothing while only one person has been heard", () => {
+    expect(listenTo([MAN, 4], [null, 1])[1]).toBeNull();
+  });
+
+  test("without marks notices a clear phrase of a woman", () => {
+    const listener = new VideoVoiceListener();
+    const { history } = listener as unknown as {
+      history: SpeakerVoiceHistory;
+    };
+    for (const frame of listen(speak(MAN, 20))) history.add(frame);
+    for (const frame of listen(speak(CLEAR_WOMAN, 1), 20_000)) history.add(frame);
+    expect(listener.speakerAt(19_000, undefined, 16_000)).toMatch(/^male/u);
+    expect(listener.speakerAt(21_000, undefined, 20_000)).toMatch(/^female/u);
+  });
+
+  test("a low voice with music under it stays a man's", () => {
+    expect(judgeVoice(listen(speak(LOW_MAN, 2)))?.gender).toBe("male");
   });
 });
 
