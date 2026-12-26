@@ -12,9 +12,9 @@ if (typeof globalThis.GM_addStyle !== "function") {
 }
 if (typeof globalThis.GM_info === "undefined") {
   globalThis.GM_info = {
-    script: { name: "VOT Extension", version: "1.12.7" },
+    script: { name: "Live BE Translation", version: "1.13.0" },
     scriptHandler: "Tampermonkey",
-    version: "1.12.7"
+    version: "1.13.0"
   };
 }
 if (typeof globalThis.GM_xmlhttpRequest !== "function") {

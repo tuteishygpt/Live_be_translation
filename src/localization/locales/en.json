@@ -232,6 +232,9 @@
     "rightCenter": "Right centered"
   },
   "secs": "secs",
+  "VOTUnitMs": "ms",
+  "VOTUnitMin": "min",
+  "VOTUnitHour": "h",
   "autoHideButtonDelay": "Delay before hiding the translate button",
   "notFound": "not found",
   "minButtonPositionContainer": "The button position only changes in players larger than 600 pixels.",

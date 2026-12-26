@@ -1,7 +1,7 @@
 {
-  "name": "[VOT] - Voice Over Translation",
-  "description": "Watch videos in other languages with voice-over translation and subtitles in any browser",
-  "version": "1.12.7",
+  "name": "Live BE Translation",
+  "description": "Watch videos with Belarusian voice-over translation and subtitles, or in other languages",
+  "version": "1.13.0",
   "namespace": "vot",
   "match": [
     "*://*.youtube.com/*",

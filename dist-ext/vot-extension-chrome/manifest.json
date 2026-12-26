@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "[VOT] - Voice Over Translation (UA Free Chrome & Edge Edition)",
-  "description": "Безкоштовний переклад та озвучування відео українською і 29+ мовами (3-етапний каскад Lip-Sync, чоловічі/жіночі голоси для 3+ людей)",
-  "version": "1.12.7",
+  "name": "Live BE Translation",
+  "description": "Перакладае відэа і агучвае іх па-беларуску мужчынскім або жаночым голасам проста на вашым камп'ютары. Ёсць і іншыя мовы.",
+  "version": "1.13.0",
   "action": {
-    "default_title": "VOT - Voice Over Translation (UA Free)",
+    "default_title": "Live BE Translation",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png"

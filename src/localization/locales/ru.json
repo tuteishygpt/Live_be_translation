@@ -228,6 +228,9 @@
     "rightCenter": "По центру справа"
   },
   "secs": "сек.",
+  "VOTUnitMs": "мс",
+  "VOTUnitMin": "мин",
+  "VOTUnitHour": "ч",
   "autoHideButtonDelay": "Задержка перед скрытием кнопки перевода",
   "notFound": "не найдено",
   "minButtonPositionContainer": "Положение кнопки меняется только на проигрывателях размером более 600 пикселей.",

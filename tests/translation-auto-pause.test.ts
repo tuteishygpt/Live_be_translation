@@ -137,7 +137,7 @@ describe("translation auto-pause", () => {
     expect(result).toBeNull();
     expect(playback.video.pauseCalls).toBe(1);
     expect(messages).toHaveLength(1);
-    expect(String(messages[0])).toContain("Subtitles");
+    expect(String(messages[0])).toContain("Субтытры: не знойдзена");
 
     resumeVideoAfterTranslation(playback as never);
     expect(playback.video.playCalls).toBe(1);

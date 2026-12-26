@@ -551,7 +551,7 @@ export class SegmentedSubtitleTranslator {
       await this.pendingByCue.get(index);
       if (this.isCueTranslated(index)) return;
     }
-    throw new Error("Machine translation services are unavailable");
+    throw new VOTLocalizedError("requestTranslationFailed");
   }
 
   /**

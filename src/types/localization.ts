@@ -4,6 +4,7 @@ export type Locale =
   | "am"
   | "ar"
   | "az"
+  | "be"
   | "bg"
   | "bn"
   | "bs"
@@ -295,6 +296,9 @@ export type Phrase =
   | "position.leftCenter"
   | "position.rightCenter"
   | "secs"
+  | "VOTUnitMs"
+  | "VOTUnitMin"
+  | "VOTUnitHour"
   | "autoHideButtonDelay"
   | "notFound"
   | "minButtonPositionContainer"
@@ -567,6 +571,9 @@ export type Phrases = {
     rightCenter: string;
   };
   secs: string;
+  VOTUnitMs: string;
+  VOTUnitMin: string;
+  VOTUnitHour: string;
   autoHideButtonDelay: string;
   notFound: string;
   minButtonPositionContainer: string;

@@ -51,7 +51,7 @@ const DEFAULT_SUBTITLE_FONT_FAMILY: SubtitleFontFamily = "default-sans";
 const GOOGLE_FONTS_SEARCH_LIMIT = 30;
 const LANG_PREFIX = "langs.";
 const subtitleFontFamilyLabels: Record<BuiltInSubtitleFontFamily, string> = {
-  "default-sans": "Default Sans",
+  "default-sans": "Sans",
   arial: "Arial",
   helvetica: "Helvetica",
   roboto: "Roboto",

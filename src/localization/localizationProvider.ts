@@ -7,6 +7,7 @@ import rawDefaultLocale from "./locales/en.json";
 
 export type LangOverride = Locale | "auto";
 
+const DEFAULT_LANG: LangOverride = "be";
 const DEFAULT_LOCALE: FlatPhrases = toFlatObj(rawDefaultLocale);
 // Raw text keeps every page from parsing all the languages: only the selected
 // one is parsed.
@@ -41,7 +42,7 @@ class LocalizationProvider {
   readonly defaultLocale: FlatPhrases = DEFAULT_LOCALE;
 
   private readonly warnedMissingKeys = new Set<string>();
-  private _langOverride: LangOverride = "auto";
+  private _langOverride: LangOverride = DEFAULT_LANG;
 
   constructor() {
     this.lang = this.getLang();
@@ -51,7 +52,7 @@ class LocalizationProvider {
   async init() {
     this._langOverride = await votStorage.get<LangOverride>(
       "localeLangOverride",
-      "auto",
+      DEFAULT_LANG,
     );
     this.setLang(this.getLang());
     return this;
@@ -120,14 +121,12 @@ class LocalizationProvider {
   }
 
   get(key: Phrase) {
-    return (
-      this.getFromLocale(this.locale, key) ??
-      this.getDefault(key)
-    );
+    return this.getFromLocale(this.locale, key) ?? this.getDefault(key);
   }
 
   getLangLabel(lang: string) {
-    const key = `langs.${lang}` as Phrase;
+    // Hebrew has the old code `iw` in the phrases.
+    const key = `langs.${lang === "he" ? "iw" : lang}` as Phrase;
     if (key in this.defaultLocale) {
       const label = this.get(key);
       if (label) {

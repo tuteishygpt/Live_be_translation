@@ -221,6 +221,9 @@
     "rightCenter": "Праворуч по центру"
   },
   "secs": "сек",
+  "VOTUnitMs": "мс",
+  "VOTUnitMin": "хв",
+  "VOTUnitHour": "год",
   "autoHideButtonDelay": "Затримка перед приховуванням кнопки перекладу",
   "notFound": "не знайдено",
   "minButtonPositionContainer": "Положення кнопки змінюється тільки у плеєрах ширших за 600 пікселів.",

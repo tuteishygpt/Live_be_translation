@@ -76,17 +76,17 @@ export function SettingsTranslationSection(
     `${settings.ttsMinVideoSpeed}% (${(settings.ttsMinVideoSpeed / 100).toFixed(2)}x)`;
   const ttsLipSyncToleranceText = () => {
     const val = settings.ttsLipSyncTolerance;
-    if (val === 0) return "0% (0 мс)";
+    if (val === 0) return `0% (0 ${t("VOTUnitMs")})`;
     const sign = val > 0 ? "+" : "";
     const ms = Math.round(val * 22);
-    return `${sign}${val}% (${sign}${ms} мс)`;
+    return `${sign}${val}% (${sign}${ms} ${t("VOTUnitMs")})`;
   };
   const translationSegmentMinutesText = () => {
     const mins = settings.translationSegmentMinutes || 15;
     if (mins >= 60 && mins % 60 === 0) {
-      return `${mins} хв (${mins / 60} год)`;
+      return `${mins} ${t("VOTUnitMin")} (${mins / 60} ${t("VOTUnitHour")})`;
     }
-    return `${mins} хв`;
+    return `${mins} ${t("VOTUnitMin")}`;
   };
   return (
     <SettingsSection isOpen={true} title={t("translationSettings")}>

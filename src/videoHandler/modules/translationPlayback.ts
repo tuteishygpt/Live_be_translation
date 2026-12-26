@@ -313,7 +313,7 @@ async function applyTranslationSource(
             status: "error",
             didSetSource: true,
             appliedSourceUrl: sourceUrl,
-            error: new Error("Failed to initialize Free WebSpeech TTS"),
+            error: new Error(t("requestTranslationFailed")),
           };
         }
       }

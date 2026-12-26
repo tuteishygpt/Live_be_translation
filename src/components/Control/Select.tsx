@@ -11,9 +11,11 @@ import {
 } from "solid-js";
 import { effect } from "solid-js/web";
 
-import { t } from "../../localization/localizationProvider";
+import {
+  localizationProvider,
+  t,
+} from "../../localization/localizationProvider";
 import type { LanguageSelectKey } from "../../types/components/select";
-import type { Phrase } from "../../types/localization";
 import { RawButton } from "../Button/RawButton";
 import { ChevronIcon } from "../Icons/ChevronIcon";
 import { LoadingDotsIcon } from "../Icons/LoadingDotsIcon";
@@ -23,14 +25,10 @@ import { createFloatingPosition } from "../Utils/createFloatingPosition";
 export function genSelectOptionsByLangs<
   T extends LanguageSelectKey = LanguageSelectKey,
 >(langs: readonly T[]): SelectOption[] {
-  return langs.map<SelectOption>((lang) => {
-    const phrase = `langs.${lang}` satisfies Phrase;
-    const label = t(phrase);
-    return {
-      label: label === phrase ? lang.toUpperCase() : label,
-      value: lang,
-    };
-  });
+  return langs.map<SelectOption>((lang) => ({
+    label: localizationProvider.getLangLabel(lang),
+    value: lang,
+  }));
 }
 
 export type SelectValue = string | number | boolean;

@@ -17,8 +17,8 @@ import {
 
 export const EXTENSION_ICON_SIZES = [16, 32, 48, 64, 96, 128, 256] as const;
 
-const DEFAULT_EXTENSION_NAME = "Voice Over Translation";
-const DEFAULT_EXTENSION_DESCRIPTION = "Voice Over Translation";
+const DEFAULT_EXTENSION_NAME = "Live BE Translation";
+const DEFAULT_EXTENSION_DESCRIPTION = "Live BE Translation";
 const DEFAULT_EXTENSION_VERSION = "0.0.0";
 const EXTENSION_WEB_ACCESSIBLE_JS_GLOBS = ["*.js"] as const;
 
