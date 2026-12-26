@@ -6,9 +6,7 @@ export interface BuildEnvMeta {
   debug: boolean;
   isExtension: boolean;
   availableLocales: readonly string[];
-  repoBranch: string;
   version: string;
-  authors: string;
   browser?: "chrome" | "firefox";
   minified?: boolean;
 }
@@ -21,7 +19,7 @@ function getBuildVariant(env: BuildEnvMeta): string {
 export function getBuildConfig(mode: string) {
   const env = loadEnv(mode, ROOT_DIR, "");
   return {
-    REPO_BRANCH: env.GITHUB_REF_NAME || env.REPO_BRANCH || "master",
+    RELEASE_TAG: env.GITHUB_REF_NAME || "",
     IS_STORE_BUILD: env.IS_STORE_BUILD === "true",
     CHROME_EXTENSION_ID: env.CHROME_EXTENSION_ID || "EXTENSION_ID",
     FIREFOX_ADDON_ID: env.FIREFOX_ADDON_ID || env.GECKO_ID || "vot-ext@firefox",
@@ -59,10 +57,8 @@ export function buildDefine(env: BuildEnvMeta): ViteDefine {
       DEBUG_MODE: env.debug,
       IS_EXTENSION: env.isExtension,
       AVAILABLE_LOCALES: [...env.availableLocales],
-      REPO_BRANCH: env.repoBranch,
       VOT_BUILD_VARIANT: getBuildVariant(env),
       VOT_VERSION: env.version,
-      VOT_AUTHORS: env.authors,
     }),
   };
 }

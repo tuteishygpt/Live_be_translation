@@ -1,5 +1,12 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
+const { resolveSubtitles } = vi.hoisted(() => ({ resolveSubtitles: vi.fn() }));
+vi.mock("#modules/freePipeline/freeStt.ts", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  resolveFreeTranslatedSubtitlesForVideo: resolveSubtitles,
+}));
+
+import { VOTTranslationHandler } from "../src/core/translationHandler";
 import {
   cancelDeferredTranslationResume,
   pauseVideoForTranslation,
@@ -102,29 +109,75 @@ function installFakeDocument(visibilityState: "visible" | "hidden") {
 const videoData = { videoId: "video", duration: 10 };
 
 describe("translation auto-pause", () => {
-  test("waiting pauses once, then resume plays after readiness", () => {
+  test("pauses once while translating, then reports missing subtitles", async () => {
+    resolveSubtitles.mockResolvedValueOnce(null);
     const playback = createPlaybackHandler();
+    const messages: unknown[] = [];
+    const handler = {
+      data: {},
+      getAudioContext: () => undefined,
+      isLivelyVoiceAllowed: () => false,
+      updateTranslationErrorMsg: async (error: unknown) => {
+        messages.push(error);
+      },
+    };
 
-    pauseVideoForTranslation(playback as never);
-    pauseVideoForTranslation(playback as never);
+    const result = await new VOTTranslationHandler(
+      handler as never,
+    ).translateVideoImpl(
+      videoData as never,
+      "en" as never,
+      "en" as never,
+      new AbortController().signal,
+      {
+        onTranslationWaiting: () => pauseVideoForTranslation(playback as never),
+      },
+    );
+
+    expect(result).toBeNull();
     expect(playback.video.pauseCalls).toBe(1);
-    expect(playback.pausedByTranslation).toBe(true);
+    expect(messages).toHaveLength(1);
+    expect(String(messages[0])).toContain("Subtitles");
 
-    // Translation became ready -> playback resumes exactly once.
-    resumeVideoAfterTranslation(playback as never);
     resumeVideoAfterTranslation(playback as never);
     expect(playback.video.playCalls).toBe(1);
-    expect(playback.pausedByTranslation).toBe(false);
   });
 
-  test("requestTranslationAudio pauses while preparing and respects manual play", async () => {
+  test("an aborted translation shows no error", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const updateTranslationErrorMsg = vi.fn();
+
+    const result = await new VOTTranslationHandler({
+      getAudioContext: () => undefined,
+      updateTranslationErrorMsg,
+    } as never).translateVideoImpl(
+      videoData as never,
+      "en" as never,
+      "be" as never,
+      controller.signal,
+    );
+
+    expect(result).toBeNull();
+    expect(updateTranslationErrorMsg).not.toHaveBeenCalled();
+  });
+
+  test("requestTranslationAudio deduplicates waiting and respects manual play", async () => {
     const controller = new AbortController();
     const playback = createPlaybackHandler();
     let cleanupPauseListener: (() => void) | undefined;
     let callbackCalls = 0;
 
     const requester = {
-      async translateVideo() {
+      async translateVideoImpl(
+        _videoData: unknown,
+        _requestLang: unknown,
+        _responseLang: unknown,
+        _signal: unknown,
+        options?: { onTranslationWaiting?: () => void },
+      ) {
+        // First waiting poll pauses the video.
+        options?.onTranslationWaiting?.();
         expect(playback.video.pauseCalls).toBe(1);
         expect(playback.pausedByTranslation).toBe(true);
 
@@ -132,14 +185,18 @@ describe("translation auto-pause", () => {
         playback.video.emit("play");
         expect(playback.pausedByTranslation).toBe(false);
 
-        return { url: "vot-free://video/en/uk/live", usedLivelyVoice: false };
+        // Subsequent polling responses arrive: they must not re-pause.
+        options?.onTranslationWaiting?.();
+        options?.onTranslationWaiting?.();
+
+        return { url: "https://example.com/audio.mp3", usedLivelyVoice: false };
       },
     };
 
     const result = await requestTranslationAudio(requester as never, {
       videoData: videoData as never,
       requestLang: "en" as never,
-      responseLang: "uk" as never,
+      responseLang: "ru" as never,
       signal: controller.signal,
       onTranslationWaiting: () => {
         callbackCalls += 1;

@@ -2,14 +2,11 @@ import {
   getFreeLipSyncController,
   isFreeTtsUrl,
 } from "#modules/freePipeline/freeLipSyncPlayer.ts";
+import { stopSpeechRecognition } from "#modules/freePipeline/freeStt.ts";
 import { matchesMedia } from "#utils/inputDevice.ts";
 import logger from "#utils/logger.ts";
-import { ACTUAL_COMPAT_VERSION, repositoryUrl } from "../config/config";
-import { captureException } from "../modules/telemetry/client";
-import {
-  getAudioFailureTags,
-  getTranslationTags,
-} from "../modules/telemetry/context";
+import { ACTUAL_COMPAT_VERSION } from "../config/config";
+import { t } from "../localization/localizationProvider";
 import { serializeProcessedSubtitles } from "../subtitles/standards";
 import type { Status } from "../types/components/votButton";
 import type { StorageData } from "../types/storage";
@@ -27,6 +24,7 @@ import {
   downloadBlob,
 } from "../utils/utils";
 import type { VideoHandler } from "../VideoHandler";
+import { safeSetPlayerVolume } from "../videoHandler/translationVolume";
 import { applyOverlayMountUpdate } from "./mount";
 import { OverlayController } from "./overlayController";
 import type { QuickAction } from "./quickAction";
@@ -269,6 +267,10 @@ export class UIManager {
         }
 
         const nextVolume = volume ?? this.data.defaultVolume ?? 100;
+        safeSetPlayerVolume(
+          this.videoHandler.audioPlayer.player,
+          nextVolume / 100,
+        );
         getFreeLipSyncController(this.videoHandler).volume = nextVolume / 100;
         if (!this.data.syncVolume) {
           this.videoHandler.onTranslationVolumeSliderSynced(nextVolume);
@@ -339,6 +341,12 @@ export class UIManager {
     settingsView
       .addEventListener("change:autoTranslate", translateOpenedVideo)
       .addEventListener("change:autoTranslateShorts", translateOpenedVideo)
+      .addEventListener("change:recognizeSpeech", async (checked) => {
+        const videoHandler = this.videoHandler;
+        if (!checked && videoHandler && stopSpeechRecognition(videoHandler)) {
+          await videoHandler.stopTranslation();
+        }
+      })
       .addEventListener("change:autoSubtitles", async (checked) => {
         if (!checked || !this.videoHandler?.videoData?.videoId) {
           return;
@@ -443,26 +451,14 @@ export class UIManager {
           },
         );
       })
-      .addEventListener("select:translationTextService", () => {
-        this.withSubtitlesWidget((widget) => {
-          widget.resetTranslationContext(true);
-        });
+      .addEventListener("change:useNewAudioPlayer", () => {
+        void this.restartAudioPlayer();
+      })
+      .addEventListener("change:onlyBypassMediaCSP", () => {
+        void this.restartAudioPlayer();
       })
       .addEventListener("select:menuLanguage", async () => {
         await this.reloadMenu();
-      })
-      .addEventListener("click:bugReport", () => {
-        if (!this.videoHandler) {
-          return;
-        }
-
-        const params = new URLSearchParams(
-          this.videoHandler.collectReportInfo(),
-        ).toString();
-
-        globalThis
-          .open(`${repositoryUrl}/issues/new?${params}`, "_blank")
-          ?.focus();
       })
       .addEventListener("click:resetSettings", async () => {
         const valuesForClear = await votStorage.list();
@@ -513,7 +509,8 @@ export class UIManager {
         if (!blob) {
           throw new Error("Failed to synthesize audio for download");
         }
-        await downloadBlob(blob, `${filename}.mp3`, saveOptions);
+        const extension = blob.type === "audio/wav" ? "wav" : "mp3";
+        await downloadBlob(blob, `${filename}.${extension}`, saveOptions);
         return;
       }
 
@@ -525,16 +522,6 @@ export class UIManager {
       );
     } catch (err) {
       logger.error("Download translation failed:", err);
-      captureException(err, {
-        source: "audio",
-        operation: "downloadTranslation",
-        dedupeKey: download.videoId,
-        redactedMessage: "Translation audio download failed",
-        tags: {
-          ...getTranslationTags(videoHandler),
-          ...getAudioFailureTags(err, "save"),
-        },
-      });
       if (
         !isFreeTtsUrl(downloadUrl) &&
         !clickDownloadAnchor(downloadUrl, `${filename}.mp3`, {
@@ -701,13 +688,19 @@ export class UIManager {
     return this;
   }
 
+  private isLoadingText(text: string) {
+    return typeof text === "string" && text.includes(t("translationTake"));
+  }
+
   transformBtn(status: Status, text: string) {
     if (!this.votOverlayView?.isInitialized()) {
       throw new Error("[VOT] OverlayController isn't initialized");
     }
 
     this.votOverlayView.overlayViewControls?.setStatus(status);
-    this.votOverlayView.overlayViewControls?.setIsLoading(false);
+    this.votOverlayView.overlayViewControls?.setIsLoading(
+      status === "error" && this.isLoadingText(text),
+    );
     this.votOverlayView.overlayViewControls?.setLabelText(text);
 
     return this;
@@ -763,5 +756,19 @@ export class UIManager {
     }
 
     return matchesMedia("(pointer: coarse)");
+  }
+
+  private async restartAudioPlayer() {
+    const videoHandler = this.videoHandler;
+    if (!videoHandler) {
+      return;
+    }
+
+    try {
+      await videoHandler.stopTranslate();
+      videoHandler.createPlayer();
+    } catch (err) {
+      debug.warn("Failed to restart audio player", err);
+    }
   }
 }

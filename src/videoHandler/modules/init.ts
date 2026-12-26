@@ -1,12 +1,7 @@
-import {
-  createDefaultUpdaterInfo,
-  setUpdaterInfo,
-} from "#modules/updater/store.ts";
+import { isSpeechSentToGoogle } from "#utils/edgeBrowser.ts";
 import { sanitizeTargetLang } from "#utils/localization.ts";
 import logger from "#utils/logger.ts";
 import { ACTUAL_COMPAT_VERSION } from "../../config/config";
-import { getDefaultSendErrorReports } from "../../modules/telemetry/consent";
-import { setLocale } from "../../stores/locale";
 import {
   createDefaultSettings,
   pickSettings,
@@ -18,15 +13,41 @@ import { updateConfig, votStorage } from "../../utils/storage";
 import { calculatedResLang } from "../../utils/utils";
 import type { VideoHandler } from "../../VideoHandler";
 
+/** Ключі вилучених функцій, які могли лишитися в сховищі. */
+const OBSOLETE_STORAGE_KEYS = [
+  "account",
+  "VOTSession",
+  "proxyWorkerHost",
+  "mediaProxyHost",
+  "m3u8ProxyHost",
+  "translateProxyEnabled",
+  "translateProxyEnabledDefault",
+  "translationService",
+  "useAudioDownload",
+  "translateAPIErrors",
+  "localePhrases",
+  "localeLang",
+  "localeHash",
+  "localeVersion",
+  "localeUpdatedAt",
+  "updaterInfo",
+  "sendErrorReports",
+  "detectService",
+];
+
 export async function init(this: VideoHandler) {
   if (this.initialized) return;
 
+  const audioContextSupported = this.isAudioContextSupported;
+
+  await Promise.all(
+    OBSOLETE_STORAGE_KEYS.map((key) => votStorage.deleteRaw(key)),
+  );
+
   this.data = await votStorage.getValues({
-    ...createDefaultSettings(await getDefaultSendErrorReports()),
+    ...createDefaultSettings(audioContextSupported),
+    recognizeSpeech: await isSpeechSentToGoogle(),
     compatVersion: "",
-    localeHash: "",
-    localeUpdatedAt: 0,
-    updaterInfo: createDefaultUpdaterInfo(),
   });
 
   if (this.data.compatVersion !== ACTUAL_COMPAT_VERSION) {
@@ -54,16 +75,11 @@ export async function init(this: VideoHandler) {
     await votStorage.set("subtitlesTranslationLanguage", "auto");
   }
 
-  setLocale({
-    updatedAt: this.data.localeUpdatedAt,
-    hash: this.data.localeHash,
-  });
   setSettings({
     ...pickSettings(this.data),
     responseLanguage: sanitizedResponseLang,
     buttonPos: normalizeButtonPosition(this.data.buttonPos),
   });
-  setUpdaterInfo(this.data.updaterInfo);
 
   try {
     if (
@@ -91,6 +107,8 @@ export async function init(this: VideoHandler) {
   this.uiManager.initUI();
   this.uiManager.initUIEvents();
   this.uiManager.votOverlayView.overlayViewControls?.setButtonHidden(true);
+
+  this.createPlayer();
 
   this.translateToLang = sanitizedResponseLang;
   this.initExtraEvents();

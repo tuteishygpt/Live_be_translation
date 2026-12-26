@@ -1,6 +1,5 @@
 import type { ServiceConf } from "@vot.js/ext/types/service";
 import { getService } from "@vot.js/ext/utils/videoData";
-import { captureException } from "#modules/telemetry/client.ts";
 import logger from "#utils/logger.ts";
 import { getOrCreateBootState } from "./bootstrap/bootState";
 import { initIframeInteractor } from "./bootstrap/iframeInteractor";
@@ -8,15 +7,12 @@ import { ensureRuntimeActivated } from "./bootstrap/runtimeActivation";
 import { bindObserverListeners } from "./bootstrap/videoObserverBinding";
 import { resolveBootstrapMode } from "./core/bootstrapPolicy";
 import { findConnectedContainerBySelector } from "./core/containerResolution";
-import { installAudioTap } from "./utils/audioTap";
 import debug from "./utils/debug";
 import { isIframe } from "./utils/iframeConnector";
 import { createIntervalIdleChecker } from "./utils/intervalIdleChecker";
+import { addStyle } from "./utils/addStyle";
 import { VideoObserver } from "./utils/VideoObserver";
 import { VideoHandler } from "./VideoHandler";
-
-// The extension has already done it before the page started
-installAudioTap();
 
 const videoObserverChecker = createIntervalIdleChecker();
 const videoObserver = new VideoObserver(videoObserverChecker);
@@ -90,7 +86,7 @@ async function main(): Promise<void> {
 
   // FIX: Drive video player UI from blocking pointer events
   if (globalThis.location.hostname === "drive.google.com") {
-    GM_addStyle(`
+    addStyle(`
         section[data-fullscreen-control-supported="true"] {
             pointer-events: none !important;
         }
@@ -142,10 +138,6 @@ export async function bootstrapContentScript(): Promise<void> {
     bootState.status = "failed";
     bootState.error = e;
     logger.error(e);
-    captureException(e, {
-      source: "bootstrap",
-      operation: "bootstrapContentScript",
-    });
   }
 }
 

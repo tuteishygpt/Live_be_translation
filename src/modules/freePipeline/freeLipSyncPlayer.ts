@@ -1,4 +1,4 @@
-import { sanitizeTargetLang } from "#utils/localization.ts";
+import { isLocalTtsLang, sanitizeTargetLang } from "#utils/localization.ts";
 import logger from "#utils/logger.ts";
 import { isAdPlaying } from "#utils/videoAds.ts";
 import type { ProcessedSubtitles, SubtitleLine } from "../../types/subtitles";
@@ -12,6 +12,7 @@ import {
 } from "./freeStt";
 import {
   type ActivePlaybackHandle,
+  dropPendingLocalSpeech,
   hasNativeWebSpeechVoiceForLang,
   type LipSyncSettingsConfig,
   normalizeLipSyncSettings,
@@ -21,8 +22,13 @@ import {
   unlockFreeTtsAudioContext,
 } from "./freeTts";
 import { getLiveSpeech, type LiveSpeechSubtitles } from "./liveSpeech";
+import { joinWavFiles, warmUpLocalSpeech } from "./localTts";
 import { VideoVoiceListener } from "./videoVoiceListener";
 import { parseSpeakerDescriptor, type VoiceEngine } from "./voices";
+
+const FIRST_CUE_WAIT_MS = 900;
+const LOCAL_FIRST_CUE_WAIT_MS = 30_000;
+const LOCAL_VOICE_CHANGE_LEAD_MS = 8000;
 
 export const FREE_TTS_URL_PREFIX = "vot-free://";
 
@@ -71,6 +77,14 @@ const MAX_SKIPPED_MS = 4000;
 export class FreeLipSyncController {
   private readonly videoHandler: VideoHandler;
   private readonly voiceListener = new VideoVoiceListener();
+  /**
+   * Локальна модель повільна, тож голос підготовленої репліки змінюємо, лише
+   * якщо її ще не було чути й до неї достатньо часу.
+   */
+  private readonly preparedSpeakers = new WeakMap<
+    SubtitleLine,
+    { speakerId: string; isHeard: boolean }
+  >();
   private segmentedTranslator: SegmentedSubtitleTranslator | null = null;
   private liveSpeech: LiveSpeechSubtitles | null = null;
   private cues: SubtitleLine[] = [];
@@ -106,6 +120,11 @@ export class FreeLipSyncController {
 
   private readonly onVideoPause = () => {
     this.cancelCurrentUtterance();
+  };
+
+  // `timeupdate` спрацьовує ще до `seeked`, тож стару чергу скидаємо раніше.
+  private readonly onVideoSeeking = () => {
+    dropPendingLocalSpeech();
   };
 
   private readonly onVideoSeeked = () => {
@@ -210,6 +229,7 @@ export class FreeLipSyncController {
     video.addEventListener("pause", this.onVideoPause);
     video.addEventListener("waiting", this.onVideoPause);
     video.addEventListener("ended", this.onVideoPause);
+    video.addEventListener("seeking", this.onVideoSeeking);
     video.addEventListener("seeked", this.onVideoSeeked);
     video.addEventListener("ratechange", this.onVideoRateChange);
   }
@@ -223,6 +243,7 @@ export class FreeLipSyncController {
     this.boundVideo.removeEventListener("pause", this.onVideoPause);
     this.boundVideo.removeEventListener("waiting", this.onVideoPause);
     this.boundVideo.removeEventListener("ended", this.onVideoPause);
+    this.boundVideo.removeEventListener("seeking", this.onVideoSeeking);
     this.boundVideo.removeEventListener("seeked", this.onVideoSeeked);
     this.boundVideo.removeEventListener("ratechange", this.onVideoRateChange);
     this.boundVideo = null;
@@ -264,6 +285,25 @@ export class FreeLipSyncController {
     }
   }
 
+  private get usesLocalVoice(): boolean {
+    return isLocalTtsLang(this.targetLang);
+  }
+
+  private getCueSlotEndMs(index: number): number {
+    const cue = this.cues[index];
+    const next = this.cues[index + 1];
+    return next
+      ? Math.max(cue.startMs + cue.durationMs, next.startMs)
+      : cue.startMs + Math.max(cue.durationMs, 2500);
+  }
+
+  private getCueSlotMs(index: number): number {
+    return Math.max(
+      500,
+      this.getCueSlotEndMs(index) - this.cues[index].startMs,
+    );
+  }
+
   private preloadAroundIndex(startIdx: number): void {
     if (!this.needsNetworkPreload || this.cues.length === 0) return;
     const base = Math.max(0, startIdx);
@@ -283,6 +323,7 @@ export class FreeLipSyncController {
         this.targetLang,
         this.getSpeaker(c),
         this.preferEngine,
+        this.getCueSlotMs(i),
       );
     }
   }
@@ -321,8 +362,18 @@ export class FreeLipSyncController {
   }
 
   private getSpeaker(cue: SubtitleLine): string {
-    const [, endMs] = this.getSpokenRange(cue);
-    return this.voiceListener.speakerAt(endMs, cue.speakerId);
+    const prepared = this.preparedSpeakers.get(cue);
+    const leadMs = cue.startMs - (this.boundVideo?.currentTime ?? 0) * 1000;
+    if (prepared && (prepared.isHeard || leadMs < LOCAL_VOICE_CHANGE_LEAD_MS)) {
+      return prepared.speakerId;
+    }
+    const [startMs, endMs] = this.getSpokenRange(cue);
+    const speakerId = this.voiceListener.speakerAt(endMs, cue.speakerId);
+    if (this.usesLocalVoice) {
+      const isHeard = this.voiceListener.hasHeard(startMs, endMs);
+      this.preparedSpeakers.set(cue, { speakerId, isHeard });
+    }
+    return speakerId;
   }
 
   private startsNewTurn(cueIndex: number): boolean {
@@ -359,6 +410,7 @@ export class FreeLipSyncController {
     this.sourceLang = parsed.requestLang;
     this.targetLang = parsed.responseLang;
     this.preferEngine = parsed.useLivelyVoice ? "edge" : "chrome";
+    if (this.usesLocalVoice) warmUpLocalSpeech(this.targetLang);
 
     const resolvedSubs = isFreeSubtitlesFor(
       preloadedSubtitles,
@@ -412,8 +464,15 @@ export class FreeLipSyncController {
             this.getSpeaker(firstCue),
             this.preferEngine,
             1.0,
+            undefined,
+            this.getCueSlotMs(firstUpcoming),
           ),
-          new Promise((r) => setTimeout(r, 900)),
+          new Promise((r) =>
+            setTimeout(
+              r,
+              this.usesLocalVoice ? LOCAL_FIRST_CUE_WAIT_MS : FIRST_CUE_WAIT_MS,
+            ),
+          ),
         ]);
       }
     }
@@ -553,12 +612,8 @@ export class FreeLipSyncController {
     if (!hasSpeakableText(cue.text)) {
       return;
     }
-    const nextCue =
-      cueIndex + 1 < this.cues.length ? this.cues[cueIndex + 1] : undefined;
-    const slotEndMs = nextCue
-      ? Math.max(cue.startMs + cue.durationMs, nextCue.startMs)
-      : cue.startMs + Math.max(cue.durationMs, 2500);
-    const slotDurationMs = Math.max(500, slotEndMs - cue.startMs);
+    const slotEndMs = this.getCueSlotEndMs(cueIndex);
+    const slotDurationMs = this.getCueSlotMs(cueIndex);
     const elapsedInCueMs = Math.max(0, currentMs - cue.startMs);
 
     if (
@@ -573,7 +628,8 @@ export class FreeLipSyncController {
     this.activeCue = cue;
     this.cueBusy = true;
     this.cueBusySinceMs = Date.now();
-    this.preloadAroundIndex(cueIndex + 1);
+    // Локальна модель працює по черзі, тож поточна репліка має стати першою.
+    this.preloadAroundIndex(this.usesLocalVoice ? cueIndex : cueIndex + 1);
 
     const abortController = new AbortController();
     this.cueAbortController = abortController;
@@ -583,13 +639,14 @@ export class FreeLipSyncController {
       this.speakCue(
         cue,
         speakerId,
-        slotEndMs,
+        { slotEndMs, slotMs: slotDurationMs },
         lipSyncSettings,
         abortController,
       );
     };
     const [spokenFromMs, spokenToMs] = this.getSpokenRange(cue);
     if (
+      !this.preparedSpeakers.has(cue) &&
       this.voiceListener.shouldHearOut(
         spokenFromMs,
         spokenToMs,
@@ -614,7 +671,7 @@ export class FreeLipSyncController {
   private speakCue(
     cue: SubtitleLine,
     speakerId: string,
-    slotEndMs: number,
+    { slotEndMs, slotMs }: { slotEndMs: number; slotMs: number },
     lipSyncSettings: LipSyncSettingsConfig,
     abortController: AbortController,
   ): void {
@@ -631,6 +688,7 @@ export class FreeLipSyncController {
         speakerId,
         preferEngine: this.preferEngine,
         durationMs: effectiveDurationMs,
+        slotMs,
         videoPlaybackRate: this.userPlaybackRate,
         volume: this.storedVolume,
         lipSyncSettings,
@@ -697,6 +755,7 @@ export class FreeLipSyncController {
         this.preferEngine,
         1.0,
         signal,
+        this.getCueSlotMs(i),
       );
       if (synthesized?.audioBytes) {
         chunks.push(synthesized.audioBytes);
@@ -705,11 +764,17 @@ export class FreeLipSyncController {
     }
 
     if (chunks.length === 0) return null;
+    if (this.usesLocalVoice) {
+      return new Blob([joinWavFiles(chunks) as BlobPart], {
+        type: "audio/wav",
+      });
+    }
     return new Blob(chunks, { type: "audio/mpeg" });
   }
 
   stop(): void {
     this.cancelCurrentUtterance();
+    dropPendingLocalSpeech();
     this.segmentedTranslator?.stop();
     this.segmentedTranslator = null;
     if (this.liveSpeech) {

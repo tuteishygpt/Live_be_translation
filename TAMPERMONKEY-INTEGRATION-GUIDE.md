@@ -13,10 +13,9 @@
 ```javascript
 // ==UserScript==
 // @name         Voice Over Translation
-// @namespace    https://github.com/ilyhalight/voice-over-translation
+// @namespace    vot
 // @version      1.5.4
-// @description  Adds a Yandex Browser video translation to other browsers
-// @author       Toil
+// @description  Adds a video translation to the browser
 // @match        *://*/*
 // @grant        GM.xmlHttpRequest
 // @grant        GM.setValue
@@ -25,11 +24,6 @@
 // @grant        GM.listValues
 // @grant        GM.getResourceURL
 // @grant        GM_addStyle
-// @connect      api.browser.yandex.ru
-// @connect      translate.toil.cc
-// @connect      detect-v2.toil.kim
-// @connect      m3u8.toil.cc
-// @connect      vot.toil.cc
 // @connect      api.cognitive.microsofttranslator.com
 // @connect      api.cognitive.microsoft.com
 // @connect      translate.googleapis.com
@@ -384,10 +378,9 @@ GM.setValue('ttsService', 'edge-tts');
 ```javascript
 // ==UserScript==
 // @name         Voice Over Translation Extended
-// @namespace    https://github.com/ilyhalight/voice-over-translation
+// @namespace    vot
 // @version      1.5.4
 // @description  Extended version with Gemini and Edge TTS support
-// @author       Your Name
 // @match        *://youtube.com/*
 // @match        *://*.youtube.com/*
 // @grant        GM.xmlHttpRequest

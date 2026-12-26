@@ -3,8 +3,8 @@ import type { RequestLang, ResponseLang } from "@vot.js/shared/types/data";
 
 import type { OverlayViewControls } from "../components/OverlayView/OverlayView";
 import type { StorageData } from "../types/storage";
-import type { SubtitleDescriptor } from "../types/subtitles";
 import type { VideoData } from "../types/videoHandler";
+import type { SubtitleDescriptor } from "../types/subtitles";
 import debug from "../utils/debug";
 import { containsCrossShadow } from "../utils/dom";
 import { sanitizeTargetLang } from "../utils/localization";

@@ -4,7 +4,7 @@ import type { RequestLang, ResponseLang } from "@vot.js/shared/types/data";
 import { effect } from "solid-js/web";
 import {
   FREE_AVAILABLE_SOURCE_LANGS,
-  FREE_AVAILABLE_TTS,
+  getAvailableTargetLangs,
   sanitizeTargetLang,
 } from "#utils/localization.ts";
 import { clamp } from "#utils/number.ts";
@@ -104,7 +104,7 @@ function LanguagePairSelect(props: LanguagePairSelectProps): JSX.Element {
     FREE_AVAILABLE_SOURCE_LANGS as readonly LanguageSelectKey[],
   );
   const toLangsOptions = genSelectOptionsByLangs(
-    FREE_AVAILABLE_TTS as readonly LanguageSelectKey[],
+    getAvailableTargetLangs() as LanguageSelectKey[],
   );
 
   let videoControlsRef: SelectControls | undefined;

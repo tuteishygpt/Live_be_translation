@@ -1,26 +1,17 @@
-import type { BaseProviderType } from "@toil/translate/types";
 import { createTimeoutSignal } from "#utils/abort.ts";
 import { toErrorMessage } from "#utils/errors.ts";
 import { GM_fetch } from "#utils/gm.ts";
 import { sanitizeTargetLang } from "#utils/localization.ts";
 import logger from "#utils/logger.ts";
-import { votStorage } from "#utils/storage.ts";
 import {
-  DEFAULT_DETECT_SERVICE,
-  DEFAULT_TRANSLATION_SERVICE,
-  DETECT_RUST_SERVER_URL,
-  DETECT_SERVICES,
-  FOSWLY_TRANSLATE_URL,
   GOOGLE_GTX_BATCH_URL,
   GOOGLE_GTX_TRANSLATE_URL,
   MSEDGE_TRANSLATE_URL,
-  MYMEMORY_TRANSLATE_URL,
-  TRANSLATE_TEXT_SERVICES,
 } from "./consts";
 import type { FetchOpts } from "../../types/utils/gm";
-import type { FOSWLYErrorResponse } from "./types";
 
-const SETTINGS_CACHE_TTL_MS = 5_000;
+/** Мови, яких немає в Microsoft Translator. */
+const MSEDGE_UNSUPPORTED_TARGETS = new Set(["be"]);
 const IMMUTABLE_LOOKUP_CACHE_TTL_MS = Number.MAX_SAFE_INTEGER;
 const BATCH_TIMEOUT_MS = 10_000;
 const BATCH_MAX_LINES = 100;
@@ -59,44 +50,6 @@ async function requestLineBatch(
   }
   return undefined;
 }
-
-function createCachedSetting<T extends string>(
-  key: "translationService" | "detectService",
-  allowed: readonly T[],
-  fallback: T,
-) {
-  let value: T | null = null;
-  let cachedAt = 0;
-
-  return async (): Promise<T> => {
-    const now = Date.now();
-    if (value && now - cachedAt < SETTINGS_CACHE_TTL_MS) {
-      return value;
-    }
-
-    const stored = await votStorage.get(key, fallback);
-    value = allowed.includes(stored as T) ? (stored as T) : fallback;
-    cachedAt = now;
-    return value;
-  };
-}
-
-const getTranslationService = createCachedSetting(
-  "translationService",
-  TRANSLATE_TEXT_SERVICES,
-  DEFAULT_TRANSLATION_SERVICE,
-);
-const getDetectService = createCachedSetting(
-  "detectService",
-  DETECT_SERVICES,
-  DEFAULT_DETECT_SERVICE,
-);
-
-const isFOSWLYError = <T extends object>(
-  data: T | FOSWLYErrorResponse,
-): data is FOSWLYErrorResponse => {
-  return Object.hasOwn(data, "error");
-};
 
 /**
  * Безкоштовний Google Translate GTX API (Chrome) без ключів та оплати
@@ -223,144 +176,6 @@ const DirectEdgeTranslateAPI = {
   },
 };
 
-/**
- * Безкоштовний MyMemory API як додатковий fallback
- */
-const MyMemoryFreeAPI = {
-  async translateSingle(
-    text: string,
-    fromLang: string,
-    toLang: string,
-  ): Promise<string | undefined> {
-    if (!text.trim()) return text;
-    try {
-      const sl = !fromLang || fromLang === "auto" ? "en" : fromLang;
-      const tl = sanitizeTargetLang(toLang, "uk");
-      const params = new URLSearchParams({
-        q: text.slice(0, 480),
-        langpair: `${sl}|${tl}`,
-      });
-      const res = await GM_fetch(
-        `${MYMEMORY_TRANSLATE_URL}?${params.toString()}`,
-        { timeout: 4500 },
-      );
-      if (!res.ok) return undefined;
-      const data = await res.json();
-      const translated = data?.responseData?.translatedText;
-      return typeof translated === "string" && translated.trim()
-        ? translated
-        : undefined;
-    } catch {
-      return undefined;
-    }
-  },
-};
-
-/** FOSWLY — посередник, який для нас перекладає через Microsoft. */
-const FOSWLY_SERVICE = "msedge";
-
-const FOSWLYTranslateAPI = new (class {
-  async request<T extends object>(
-    path: string,
-    opts: Record<string, unknown> = {},
-  ) {
-    try {
-      const res = await GM_fetch(`${FOSWLY_TRANSLATE_URL}${path}`, {
-        timeout: 3000,
-        responseCache: {
-          ttlMs: IMMUTABLE_LOOKUP_CACHE_TTL_MS,
-          cacheName: "vot-foswly-api-v1",
-          allowStaleOnError: true,
-        },
-        ...opts,
-      });
-
-      const data = (await res.json()) as T | FOSWLYErrorResponse;
-      if (isFOSWLYError<T>(data)) {
-        throw new Error(data.error);
-      }
-
-      return data;
-    } catch (error) {
-      logger.error(
-        `Failed to get data from FOSWLY Translate API, because ${toErrorMessage(
-          error,
-        )}`,
-      );
-      return undefined;
-    }
-  }
-
-  async translateMultiple(
-    text: string[],
-    lang: string,
-  ) {
-    const result = await this.request<BaseProviderType.TranslationResponse>(
-      "/translate",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          text,
-          lang,
-          service: FOSWLY_SERVICE,
-        }),
-      },
-    );
-
-    return result ? result.translations : undefined;
-  }
-
-  async translate(text: string, lang: string) {
-    const result = await this.request<BaseProviderType.TranslationResponse>(
-      `/translate?${new URLSearchParams({
-        text,
-        lang,
-        service: FOSWLY_SERVICE,
-      })}`,
-    );
-
-    return result ? result.translations[0] : undefined;
-  }
-
-  async detect(text: string) {
-    const result = await this.request<BaseProviderType.DetectResponse>(
-      `/detect?${new URLSearchParams({
-        text,
-        service: FOSWLY_SERVICE,
-      })}`,
-    );
-
-    return result ? result.lang : undefined;
-  }
-})();
-
-const RustServerAPI = {
-  async detect(text: string) {
-    try {
-      const response = await GM_fetch(DETECT_RUST_SERVER_URL, {
-        method: "POST",
-        body: text,
-        timeout: 3000,
-        responseCache: {
-          ttlMs: IMMUTABLE_LOOKUP_CACHE_TTL_MS,
-          cacheName: "vot-rust-detect-v1",
-          allowStaleOnError: true,
-        },
-      });
-
-      return await response.text();
-    } catch (error) {
-      logger.error(
-        `Error getting lang from text, because ${toErrorMessage(error)}`,
-      );
-      return undefined;
-    }
-  },
-};
-
 function chunkLineIndexes(indexes: number[], texts: string[]): number[][] {
   const chunks: number[][] = [];
   let chars = 0;
@@ -381,22 +196,13 @@ function chunkLineIndexes(indexes: number[], texts: string[]): number[][] {
   return chunks;
 }
 
-async function getLineBatchTranslators(): Promise<LineBatchTranslator[]> {
-  const service = await getTranslationService();
-  const primary =
-    service === "msedge"
-      ? [DirectEdgeTranslateAPI, GoogleFreeTranslateAPI]
-      : [GoogleFreeTranslateAPI, DirectEdgeTranslateAPI];
+function getLineBatchTranslators(toLang: string): LineBatchTranslator[] {
+  const google: LineBatchTranslator = (texts, from, to) =>
+    GoogleFreeTranslateAPI.translateBatch(texts, from, to);
+  if (MSEDGE_UNSUPPORTED_TARGETS.has(toLang)) return [google];
   return [
-    ...primary.map(
-      (api): LineBatchTranslator =>
-        (texts, from, to) => api.translateBatch(texts, from, to),
-    ),
-    (texts, from, to) =>
-      FOSWLYTranslateAPI.translateMultiple(
-        texts,
-        from && from !== "auto" ? `${from}-${to}` : to,
-      ),
+    (texts, from, to) => DirectEdgeTranslateAPI.translateBatch(texts, from, to),
+    google,
   ];
 }
 
@@ -415,7 +221,7 @@ export async function translateLines(
   if (from === to) return [...texts];
 
   const results = texts.map((text) => (text.trim() ? undefined : text));
-  for (const translateBatch of await getLineBatchTranslators()) {
+  for (const translateBatch of getLineBatchTranslators(to)) {
     const missing = [...texts.keys()].filter((i) => results[i] === undefined);
     for (const chunk of chunkLineIndexes(missing, texts)) {
       const translated = await translateBatch(
@@ -433,7 +239,7 @@ export async function translateLines(
 }
 
 /**
- * Безкоштовний переклад тексту з двостороннім fallback (Google Chrome GTX <-> Microsoft Edge <-> FOSWLY <-> MyMemory).
+ * Безкоштовний переклад тексту з двостороннім fallback (Microsoft Edge <-> Google Chrome GTX).
  * Жодного перекладу на російську мову ('ru') не виконується — будь-який запит з toLang='ru' автоматично перенаправляється на 'uk'.
  */
 export async function translate(
@@ -453,74 +259,24 @@ export async function translate(
     return translated.map((line, i) => line ?? text[i]);
   }
 
-  const service = await getTranslationService();
-  const langPair =
-    normalizedFrom && normalizedFrom !== "auto" && safeToLang
-      ? `${normalizedFrom}-${safeToLang}`
-      : safeToLang;
-
-  // Одиночний рядок
-  if (service === "msedge") {
+  const isEdgeSupported = !MSEDGE_UNSUPPORTED_TARGETS.has(safeToLang);
+  if (isEdgeSupported) {
     const edgeBatch = await DirectEdgeTranslateAPI.translateBatch(
       [text],
       normalizedFrom,
       safeToLang,
     );
     if (edgeBatch?.[0]) return edgeBatch[0];
-
-    const googleSingle = await GoogleFreeTranslateAPI.translateSingle(
-      text,
-      normalizedFrom,
-      safeToLang,
-    );
-    if (googleSingle) return googleSingle;
-
-    const foswly = await FOSWLYTranslateAPI.translate(text, langPair);
-    if (foswly) return foswly;
-  } else {
-    const googleSingle = await GoogleFreeTranslateAPI.translateSingle(
-      text,
-      normalizedFrom,
-      safeToLang,
-    );
-    if (googleSingle) return googleSingle;
-
-    const edgeBatch = await DirectEdgeTranslateAPI.translateBatch(
-      [text],
-      normalizedFrom,
-      safeToLang,
-    );
-    if (edgeBatch?.[0]) return edgeBatch[0];
-
-    const foswly = await FOSWLYTranslateAPI.translate(text, langPair);
-    if (foswly) return foswly;
   }
 
-  const myMemory = await MyMemoryFreeAPI.translateSingle(
+  const googleSingle = await GoogleFreeTranslateAPI.translateSingle(
     text,
     normalizedFrom,
     safeToLang,
   );
-  return myMemory ?? text;
+  return googleSingle ?? text;
 }
 
 export async function detect(text: string) {
-  const service = await getDetectService();
-
-  const googleDetected = await GoogleFreeTranslateAPI.detect(text);
-  if (googleDetected) {
-    return googleDetected;
-  }
-
-  // Google вже не відповів, тож лишаються FOSWLY (Microsoft) і Rust-сервер
-  const detectors = [
-    () => FOSWLYTranslateAPI.detect(text),
-    () => RustServerAPI.detect(text),
-  ];
-  if (service === "rust-server") detectors.reverse();
-  for (const detectLang of detectors) {
-    const detected = await detectLang();
-    if (detected) return detected;
-  }
-  return "en";
+  return (await GoogleFreeTranslateAPI.detect(text)) ?? "en";
 }

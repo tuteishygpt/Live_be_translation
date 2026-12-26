@@ -6,7 +6,6 @@ import {
 import { setSettings, settings } from "../../stores/settings";
 import { type Position, positions } from "../../types/components/votButton";
 import { type QuickActionSlot, quickActions } from "../../ui/quickAction";
-import { formatTimeUnit } from "../../utils/timeFormatting";
 import {
   genSelectOptionsByLangs,
   Select,
@@ -34,11 +33,7 @@ export function SettingsAppearanceSection(
   const autoHideButtonDelaySecs = () =>
     Math.round(settings.autoHideButtonDelay / STEP_AUTO_HIDE_BUTTON_DELAY) / 10;
   const autoHideButtonDelayValueText = () =>
-    formatTimeUnit(
-      autoHideButtonDelaySecs(),
-      "second",
-      localizationProvider.lang,
-    );
+    `${autoHideButtonDelaySecs()} ${t("secs")}`;
 
   const buttonPositionOptions = positions.map<SelectOption>((position) => ({
     label: t(`position.${position}`),

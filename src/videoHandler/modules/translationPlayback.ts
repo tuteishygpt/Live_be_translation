@@ -1,17 +1,16 @@
 import type { RequestLang, ResponseLang } from "@vot.js/shared/types/data";
-import { getFreeLipSyncController } from "#modules/freePipeline/freeLipSyncPlayer.ts";
-import { sanitizeTargetLang } from "#utils/localization.ts";
-import { notifyTranslationFailureIfNeeded } from "../../core/translationErrors";
-import { t } from "../../localization/localizationProvider";
-import { captureException } from "../../modules/telemetry/client";
 import {
-  getAudioFailureTags,
-  getTranslationTags,
-} from "../../modules/telemetry/context";
+  getFreeLipSyncController,
+  isFreeTtsUrl,
+} from "#modules/freePipeline/freeLipSyncPlayer.ts";
+import { sanitizeTargetLang } from "#utils/localization.ts";
+import { t } from "../../localization/localizationProvider";
 import type { VideoData } from "../../types/videoHandler";
 import debug from "../../utils/debug";
+import { toErrorMessage } from "../../utils/errors";
 import type { VideoHandler } from "../../VideoHandler";
 import VOTLocalizedError from "../../VOTLocalizedError";
+import { applyTranslationPlaybackVolume } from "../translationVolume";
 import {
   getIndexedSubtitleDescriptors,
   pickBestSubtitlesIndex,
@@ -27,6 +26,98 @@ import type {
   ActionContext,
   ApplyTranslationSourceResult,
 } from "./translationTypes";
+
+async function resumePlayerAudioContextIfNeeded(
+  handler: VideoHandler,
+): Promise<"not-needed" | "resumed" | "timeout" | "failed"> {
+  const ctx = handler.audioPlayer?.audioContext;
+  if (ctx?.state !== "suspended") return "not-needed";
+
+  const RESUME_TIMEOUT_MS = 1500;
+
+  const resumePromise = (async (): Promise<"resumed" | "failed"> => {
+    try {
+      await ctx.resume();
+      return "resumed";
+    } catch (err) {
+      debug.log("[updateTranslation] Failed to resume AudioContext", err);
+      return "failed";
+    }
+  })();
+
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<"timeout">((resolve) => {
+    timeoutId = setTimeout(() => resolve("timeout"), RESUME_TIMEOUT_MS);
+  });
+
+  const result = await Promise.race([resumePromise, timeoutPromise]);
+  if (timeoutId !== undefined) {
+    clearTimeout(timeoutId);
+  }
+
+  return result;
+}
+
+const translationSourceOwners = new WeakMap<object, ActionContext | undefined>();
+
+async function rollbackStaleAppliedSourceIfStillCurrent(
+  handler: VideoHandler,
+  appliedSourceUrl: string | null,
+  actionContext?: ActionContext,
+): Promise<void> {
+  if (!appliedSourceUrl || !handler.audioPlayer) return;
+
+  if (isFreeTtsUrl(appliedSourceUrl)) {
+    const freeCtrl = getFreeLipSyncController(handler);
+    if (freeCtrl.src === appliedSourceUrl) {
+      freeCtrl.stop();
+    }
+    return;
+  }
+
+  const player = handler.audioPlayer.player;
+  if (translationSourceOwners.get(player) !== actionContext) return;
+  const currentSource = String(player.currentSrc || player.src || "");
+  if (currentSource !== appliedSourceUrl) return;
+
+  try {
+    await player.clear();
+    player.src = "";
+  } catch (err) {
+    debug.log("[updateTranslation] failed to clear stale source", err);
+  }
+}
+
+export async function handlePlaybackResumedTranslationRefresh(
+  this: VideoHandler,
+): Promise<void> {
+  if (!this.videoData || this.videoData.isStream) {
+    return;
+  }
+  if (
+    !this.hasActiveSource() ||
+    this.activeTranslation ||
+    this.isRefreshingTranslation
+  ) {
+    return;
+  }
+
+  const videoId = this.videoData.videoId;
+  if (!videoId) {
+    return;
+  }
+
+  const cacheKey = this.getTranslationCacheKey(
+    videoId,
+    this.translateFromLang,
+    this.translateToLang,
+  );
+  const cachedEntry = this.cacheManager.getTranslation(cacheKey);
+
+  if (!cachedEntry?.url) {
+    await this.refreshTranslationAudio();
+  }
+}
 
 export function pauseVideoForTranslation(
   handler: VideoHandler,
@@ -169,29 +260,150 @@ async function requestApplyAndCacheTranslation(
   return translateRes;
 }
 
+export async function refreshTranslationAudio(
+  this: VideoHandler,
+): Promise<void> {
+  if (!this.videoData || this.videoData.isStream) {
+    return;
+  }
+  if (!this.hasActiveSource()) return;
+  if (this.isRefreshingTranslation) return;
+  const videoId = this.videoData.videoId;
+  if (!videoId) return;
+  if (this.actionsAbortController?.signal?.aborted) {
+    this.resetActionsAbortController("refreshTranslationAudio");
+  }
+  this.isRefreshingTranslation = true;
+  const actionContext: ActionContext = { gen: this.actionsGeneration, videoId };
+  const safeToLang = sanitizeTargetLang(this.translateToLang, "uk");
+  try {
+    await requestApplyAndCacheTranslation(this, {
+      videoData: this.videoData,
+      requestLang: this.translateFromLang,
+      responseLang: safeToLang,
+      actionContext,
+      cacheKey: this.getTranslationCacheKey(
+        videoId,
+        this.translateFromLang,
+        safeToLang,
+      ),
+      cacheVideoId: videoId,
+      cacheRequestLang: this.translateFromLang,
+      cacheResponseLang: safeToLang,
+    });
+  } finally {
+    this.isRefreshingTranslation = false;
+  }
+}
+
 async function applyTranslationSource(
   handler: VideoHandler,
   sourceUrl: string,
   actionContext?: ActionContext,
 ): Promise<ApplyTranslationSourceResult> {
-  const controller = getFreeLipSyncController(handler);
+  // Обробка безкоштовного WebSpeech (Chrome <-> Edge) Lip-Sync джерела
+  if (isFreeTtsUrl(sourceUrl)) {
+    const freeCtrl = getFreeLipSyncController(handler);
+    const didSetSource = freeCtrl.src !== sourceUrl;
+    try {
+      if (!freeCtrl.isActive || didSetSource) {
+        const ok = await freeCtrl.activate(sourceUrl, handler.activeSubtitles);
+        if (!ok) {
+          return {
+            status: "error",
+            didSetSource: true,
+            appliedSourceUrl: sourceUrl,
+            error: new Error("Failed to initialize Free WebSpeech TTS"),
+          };
+        }
+      }
+      if (handler.isActionStale(actionContext)) {
+        freeCtrl.stop();
+        return {
+          status: "stale",
+          didSetSource: true,
+          appliedSourceUrl: sourceUrl,
+        };
+      }
+      if (!handler.video.paused) {
+        freeCtrl.syncToVideoTime("playing");
+      }
+      return {
+        status: "success",
+        didSetSource: true,
+        appliedSourceUrl: sourceUrl,
+      };
+    } catch (error) {
+      return {
+        status: "error",
+        didSetSource: true,
+        appliedSourceUrl: sourceUrl,
+        error,
+      };
+    }
+  }
+
+  // Зупиняємо контролер безкоштовного TTS, якщо переходимо на звичайний аудіопотік
+  getFreeLipSyncController(handler).stop();
+
+  const currentSrc = handler.audioPlayer.player.src;
+  const didSetSource = currentSrc !== sourceUrl;
+  translationSourceOwners.set(handler.audioPlayer.player, actionContext);
+  let appliedSourceUrl: string | null = null;
+
+  if (didSetSource) {
+    handler.audioPlayer.player.src = sourceUrl;
+    appliedSourceUrl = sourceUrl;
+  }
+
   try {
-    if (
-      controller.src !== sourceUrl &&
-      !(await controller.activate(sourceUrl, handler.activeSubtitles))
-    ) {
-      throw new VOTLocalizedError("requestTranslationFailed");
+    if (didSetSource) {
+      await handler.audioPlayer.init();
     }
     if (handler.isActionStale(actionContext)) {
-      controller.stop();
-      return { status: "stale" };
+      await rollbackStaleAppliedSourceIfStillCurrent(
+        handler,
+        appliedSourceUrl,
+        actionContext,
+      );
+      return {
+        status: "stale",
+        didSetSource,
+        appliedSourceUrl,
+      };
     }
-    if (!handler.video.paused) {
-      controller.syncToVideoTime("playing");
+
+    await resumePlayerAudioContextIfNeeded(handler);
+
+    if (handler.isActionStale(actionContext)) {
+      await rollbackStaleAppliedSourceIfStillCurrent(
+        handler,
+        appliedSourceUrl,
+        actionContext,
+      );
+      return {
+        status: "stale",
+        didSetSource,
+        appliedSourceUrl,
+      };
     }
-    return { status: "success" };
-  } catch (error) {
-    return { status: "error", error };
+
+    if (!handler.video.paused && handler.audioPlayer.player.src) {
+      handler.audioPlayer.player.lipSync("play");
+    }
+
+    return {
+      status: "success",
+      didSetSource,
+      appliedSourceUrl,
+    };
+  } catch (error: unknown) {
+    return {
+      status: "error",
+      didSetSource,
+      appliedSourceUrl,
+      error,
+    };
   }
 }
 
@@ -207,25 +419,30 @@ export async function updateTranslation(
 ): Promise<void> {
   await this.waitForPendingStopTranslate();
   if (this.isActionStale(actionContext)) return;
+  if (!this.audioPlayer) {
+    this.createPlayer();
+  }
+  if (this.audioPlayer.audioContext?.state === "closed") {
+    this.createPlayer();
+  }
+
   const applyResult = await applyTranslationSource(
     this,
     audioUrl,
     actionContext,
   );
+  const appliedSourceUrl = applyResult.appliedSourceUrl;
+
   if (applyResult.status === "stale") return;
 
   if (applyResult.status === "error") {
-    captureException(applyResult.error, {
-      source: "audio",
-      operation: "loadTranslationAudio",
-      dedupeKey: this.videoData?.videoId,
-      redactedMessage: "Translation audio failed to load",
-      tags: {
-        ...getTranslationTags(this),
-        ...getAudioFailureTags(applyResult.error, "playback"),
-      },
-    });
-    this.updateTranslationErrorMsg(applyResult.error);
+    await rollbackStaleAppliedSourceIfStillCurrent(
+      this,
+      appliedSourceUrl,
+      actionContext,
+    );
+    const msg = toErrorMessage(applyResult.error);
+    this.transformBtn("error", msg);
     return;
   }
 
@@ -236,11 +453,16 @@ export async function updateTranslation(
 }
 
 export function syncTranslationPlaybackVolume(this: VideoHandler): void {
-  const volume =
-    this.uiManager.votOverlayView?.overlayViewControls?.getTranslationVolume() ??
-    this.data?.defaultVolume ??
-    100;
-  getFreeLipSyncController(this).volume = volume / 100;
+  const player = this.audioPlayer?.player;
+  const overlayViewControls =
+    this.uiManager.votOverlayView?.overlayViewControls;
+  const nextVolume = overlayViewControls?.getTranslationVolume();
+  applyTranslationPlaybackVolume(player, nextVolume, this.data?.defaultVolume);
+  const resolvedVol =
+    typeof nextVolume === "number"
+      ? nextVolume
+      : (this.data?.defaultVolume ?? 100);
+  getFreeLipSyncController(this).volume = resolvedVol / 100;
 }
 
 export async function translateFunc(
@@ -263,7 +485,7 @@ export async function translateFunc(
   overlayView.overlayViewControls.setIsLoading(true);
   this.volumeOnStart = this.getVideoVolume();
   if (!VIDEO_ID) {
-    this.updateTranslationErrorMsg(
+    await this.updateTranslationErrorMsg(
       new VOTLocalizedError("VOTNoVideoIDFound"),
       this.actionsAbortController.signal,
     );
@@ -271,7 +493,7 @@ export async function translateFunc(
   }
   const videoData = this.videoData;
   if (!videoData) {
-    this.updateTranslationErrorMsg(
+    await this.updateTranslationErrorMsg(
       new VOTLocalizedError("VOTNoVideoIDFound"),
       this.actionsAbortController.signal,
     );
@@ -290,8 +512,6 @@ export async function translateFunc(
     await this.activeTranslation.promise;
     return;
   }
-
-  this.hadAsyncWait = false;
 
   const actionContext: ActionContext = {
     gen: this.actionsGeneration,
@@ -374,25 +594,6 @@ export async function translateFunc(
 
   try {
     return await translationPromise;
-  } catch (err) {
-    captureException(err, {
-      source: "playback",
-      operation: "translateFunc",
-      dedupeKey: VIDEO_ID,
-      tags: getTranslationTags(this, {
-        from: requestLang,
-        to: safeResponseLang,
-      }),
-    });
-    this.hadAsyncWait = notifyTranslationFailureIfNeeded({
-      aborted: this.actionsAbortController.signal.aborted,
-      notificationsEnabled: Boolean(this.data?.sendNotifyOnComplete),
-      hadAsyncWait: this.hadAsyncWait,
-      videoId: VIDEO_ID,
-      error: err,
-      notify: (params) => this.notifier.translationFailed(params),
-    });
-    throw err;
   } finally {
     if (this.activeTranslation?.promise === translationPromise) {
       this.activeTranslation = null;

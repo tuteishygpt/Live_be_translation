@@ -2,9 +2,7 @@
   "name": "[VOT] - Voice Over Translation",
   "description": "Watch videos in other languages with voice-over translation and subtitles in any browser",
   "version": "1.12.7",
-  "author": "Toil, SashaXser, MrSoczekXD, mynovelhost, sodapng",
   "namespace": "vot",
-  "icon": "https://raw.githubusercontent.com/Bunnyx1x456/voice-over-translation/master/src/public/icons/icon-128.png",
   "match": [
     "*://*.youtube.com/*",
     "*://*.youtube-nocookie.com/*",
@@ -161,30 +159,19 @@
     "file://*/*.webm*",
     "*://accounts.youtube.com/*"
   ],
-  "require": [
-    "https://gist.githubusercontent.com/ilyhalight/6eb5bb4dffc7ca9e3c57d6933e2452f3/raw/7ab38af2228d0bed13912e503bc8a9ee4b11828d/gm-addstyle-polyfill.js"
-  ],
   "connect": [
-    "githubusercontent.com",
-    "github.com",
     "vimeo.com",
     "vhx.tv",
-    "onrender.com",
-    "transly.eu.cc",
     "porntn.com",
     "youtube.com",
     "googlevideo.com",
     "fonts.google.com",
     "fonts.googleapis.com",
-    "ingest.nirel.cc",
     "api.bilibili.com",
     "translate.googleapis.com",
     "translate.google.com",
     "clients5.google.com",
     "edge.microsoft.com",
-    "api-edge.cognitive.microsofttranslator.com",
-    "speech.platform.bing.com",
-    "api.msedgeservices.com",
-    "api.mymemory.translated.net"
+    "api.msedgeservices.com"
   ]
 }

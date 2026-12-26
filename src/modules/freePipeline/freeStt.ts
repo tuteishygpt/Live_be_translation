@@ -24,6 +24,7 @@ import {
 import { LoadedSound } from "./loadedSound";
 import { getSpeechRecognition } from "./speechRecognition";
 import { formatSpeakerDescriptor, type SpeakerGender } from "./voices";
+import { planYoutubeTracks } from "./youtubeTracks";
 
 const DIALOGUE_TURN_RE =
   /^\s*(?:[-–—―]|>>|\[[^\]]+\]|[A-ZА-ЯІЇЄҐ][a-zа-яіїєґ0-9_ ]{1,18}:)\s*/u;
@@ -759,8 +760,10 @@ const liveSpeechByHandler = new WeakMap<
 >();
 
 /**
- * Відео без субтитрів: мовлення розпізнає сам браузер під час перегляду.
- * `null`, якщо браузер цього не вміє або сайт захищає звук відео.
+ * Відео без субтитрів: мовлення розпізнає сам браузер під час перегляду. Для
+ * цього він надсилає звук відео до Google (Chrome) або Microsoft (Edge), тож
+ * вимкнене в налаштуваннях розпізнавання не починається.
+ * `null`, якщо дозволу немає, браузер цього не вміє або сайт захищає звук.
  */
 function getLiveSpeechSubtitles(
   videoHandler: VideoHandler,
@@ -768,6 +771,8 @@ function getLiveSpeechSubtitles(
   targetLang: ResponseLang,
   key: string,
 ): ProcessedSubtitles | null {
+  if (videoHandler.data?.recognizeSpeech !== true) return null;
+
   const known = liveSpeechByHandler.get(videoHandler);
   if (known?.key === key) return known.liveSpeech.subtitles;
 
@@ -794,6 +799,16 @@ function getLiveSpeechSubtitles(
   registerLiveSpeech(liveSpeech);
   liveSpeechByHandler.set(videoHandler, { key, liveSpeech });
   return liveSpeech.subtitles;
+}
+
+/** Одразу припиняє надсилати звук відео. `true`, якщо його розпізнавали. */
+export function stopSpeechRecognition(videoHandler: VideoHandler): boolean {
+  const known = liveSpeechByHandler.get(videoHandler);
+  if (!known) return false;
+  liveSpeechByHandler.delete(videoHandler);
+  known.liveSpeech.release("voice");
+  known.liveSpeech.release("captions");
+  return true;
 }
 
 /**
@@ -876,37 +891,34 @@ async function loadFreeTranslatedSubtitles(
     );
   };
 
-  const youtubeDescriptors: SubtitleDescriptor[] =
-    videoHandler.site.host === "youtube"
-      ? [
-          ...(YoutubeHelper.getSubtitles(targetLang) ?? []),
-          ...(YoutubeHelper.getSubtitles(
-            requestLang === "auto" ? "en" : requestLang,
-          ) ?? []),
-          ...videoSubtitles,
-        ]
-      : [];
-  const siteDescriptors: SubtitleDescriptor[] = [
+  let failure: unknown;
+  if (videoHandler.site.host === "youtube") {
+    const { ready, toTranslate } = planYoutubeTracks(targetLang, requestLang);
+    for (const track of [...ready, ...toTranslate.slice(0, 2)]) {
+      try {
+        const subtitles = await translateTrack(track);
+        if (subtitles) return subtitles;
+      } catch (err) {
+        logger.warn("[FreeSTT] Failed to resolve YouTube captions:", err);
+        failure = err;
+      }
+    }
+  }
+
+  const candidates: SubtitleDescriptor[] = [
     ...(Array.isArray(videoHandler.subtitles) ? videoHandler.subtitles : []),
     ...videoSubtitles,
   ].filter(isRealTrack);
-  const candidates = new Set([
-    youtubeDescriptors.find(isTargetTrack),
-    youtubeDescriptors.find((d) => !d.translatedFromLanguage) ??
-      youtubeDescriptors[0],
-    siteDescriptors.find(isTargetTrack) ?? siteDescriptors[0],
-  ]);
-
-  let failure: unknown;
-  for (const candidate of candidates) {
-    try {
-      const subtitles = await translateTrack(candidate);
-      if (subtitles) return subtitles;
-    } catch (err) {
-      logger.warn("[FreeSTT] Failed to use a subtitle track:", err);
-      failure = err;
-    }
+  try {
+    const subtitles = await translateTrack(
+      candidates.find(isTargetTrack) ?? candidates[0],
+    );
+    if (subtitles) return subtitles;
+  } catch (err) {
+    logger.warn("[FreeSTT] Failed to use the existing subtitle track:", err);
+    failure = err;
   }
+  // Субтитри є, але не перекладаються: це не привід розпізнавати звук
   if (failure) throw failure;
   return null;
 }

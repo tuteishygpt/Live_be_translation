@@ -35,7 +35,6 @@ type XhrPortState = {
 };
 
 const TERMINAL_XHR_EVENT_TYPES = new Set(["load", "error", "timeout", "abort"]);
-
 const xhrPorts = new Map<string, XhrPortState>();
 
 function settleXhrPort(state: XhrPortState, abort = false): void {

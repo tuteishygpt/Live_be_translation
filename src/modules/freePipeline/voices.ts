@@ -1,7 +1,7 @@
 import { sanitizeTargetLang } from "#utils/localization.ts";
 import type { VoiceConversionTarget } from "./voiceConversion.ts";
 
-export type VoiceEngine = "chrome" | "edge";
+export type VoiceEngine = "chrome" | "edge" | "local";
 export type SpeakerGender = "male" | "female";
 
 export interface SpeakerDescriptor {
@@ -313,6 +313,15 @@ export const LANGUAGE_VOICE_CONFIGS: Record<string, LanguageVoiceConfig> = {
     chromeKeywords: ["Hebrew", "he-IL"],
     charsPerSecond: 14.0,
   },
+  // Голоси MALE1 і FEMALE1 локальної моделі SmallBE; мережевих голосів немає.
+  be: {
+    bcp47: "be-BY",
+    edgeVoices: [],
+    edgeMaleVoices: [],
+    edgeFemaleVoices: [],
+    chromeKeywords: [],
+    charsPerSecond: 11.0,
+  },
 };
 
 export function getVoiceConfigForTargetLang(
@@ -421,7 +430,7 @@ export function getSpeakerTimbreProfile(
   const desc = parseSpeakerDescriptor(speakerIdOrIndex);
   const variant = desc.genderIndex % 4;
 
-  if (engine === "edge") {
+  if (engine === "edge" || engine === "local") {
     // В Edge базовий голос вже є нативно чоловічим (Ostap) або жіночим (Polina),
     // тому для різних людей тієї самої статі (3+ спікерів) розрізняємо тембр та висоту тону:
     const edgeOffsetsSemitones = [0, 1.35, -1.35, 0.75];

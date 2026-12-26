@@ -71,8 +71,8 @@ await ttsHandler.speakText('Hello, this is a test.');
 Додано кастомний Web Component `vot-service-select` для вибору сервісів.
 
 #### Типи сервісів:
-- `translation` - сервіси перекладу (yandexbrowser, msedge, gemini)
-- `detect` - сервіси визначення мови (yandexbrowser, msedge, rust-server)
+- `translation` - сервіси перекладу (msedge, gemini)
+- `detect` - сервіси визначення мови (msedge)
 - `tts` - сервіси синтезу мовлення (edge-tts, browser-speech, custom)
 
 #### Використання:

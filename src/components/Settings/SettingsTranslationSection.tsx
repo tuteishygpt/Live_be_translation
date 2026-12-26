@@ -1,13 +1,8 @@
-import { type JSX, mergeProps } from "solid-js";
 import {
-  DETECT_SERVICES,
-  TRANSLATE_TEXT_SERVICES,
-} from "#modules/translateText/consts.ts";
-import type {
-  DetectService,
-  TranslateTextService,
-} from "#modules/translateText/types.ts";
-import { FREE_AVAILABLE_SOURCE_LANGS } from "#utils/localization.ts";
+  FREE_AVAILABLE_SOURCE_LANGS,
+} from "#utils/localization.ts";
+import { type JSX, mergeProps } from "solid-js";
+
 import {
   localizationProvider,
   t,
@@ -15,11 +10,9 @@ import {
 import { setSettings, settings } from "../../stores/settings";
 import type { LanguageSelectKey } from "../../types/components/select";
 import { isSupportGMXhr } from "../../utils/gm";
-import { formatTimeUnit } from "../../utils/timeFormatting";
 import {
   genSelectOptionsByLangs,
   Select,
-  type SelectOption,
 } from "../Control/Select";
 import { Slider } from "../Control/Slider";
 import { SliderLabel } from "../Control/SliderLabel";
@@ -32,6 +25,7 @@ export type SettingsTranslationSectionProps = {
   isCanDetectMusic?: boolean;
   onAutoTranslateChange?: (checked: boolean) => void;
   onAutoTranslateShortsChange?: (checked: boolean) => void;
+  onRecognizeSpeechChange?: (checked: boolean) => void;
   onAutoPauseOnTranslateChange?: (checked: boolean) => void;
   onAutoSubtitlesChange?: (checked: boolean) => void;
   onDontTranslateLanguagesChange?: (
@@ -55,8 +49,6 @@ export type SettingsTranslationSectionProps = {
   onSyncVolumeChange?: (checked: boolean) => void;
   onDownloadWithNameChange?: (checked: boolean) => void;
   onSendNotifyOnCompleteChange?: (checked: boolean) => void;
-  onTranslationServiceSelect?: (service: TranslateTextService) => void;
-  onDetectServiceSelect?: (service: DetectService) => void;
 };
 
 export function SettingsTranslationSection(
@@ -75,16 +67,6 @@ export function SettingsTranslationSection(
       (l) => l !== "auto",
     ) as readonly LanguageSelectKey[],
   );
-  const translationTextServiceOptions =
-    TRANSLATE_TEXT_SERVICES.map<SelectOption>((service) => ({
-      label: t(`services.${service}`),
-      value: service,
-    }));
-
-  const detectServiceOptions = DETECT_SERVICES.map<SelectOption>((service) => ({
-    label: t(`services.${service}`),
-    value: service,
-  }));
 
   const autoVolumeText = () =>
     `${settings.enabledSmartDucking ? settings.smartDuckingStrength : settings.autoVolume}%`;
@@ -94,19 +76,17 @@ export function SettingsTranslationSection(
     `${settings.ttsMinVideoSpeed}% (${(settings.ttsMinVideoSpeed / 100).toFixed(2)}x)`;
   const ttsLipSyncToleranceText = () => {
     const val = settings.ttsLipSyncTolerance;
-    const shift = formatTimeUnit(
-      Math.round(val * 22),
-      "millisecond",
-      localizationProvider.lang,
-      true,
-    );
-    return `${val > 0 ? "+" : ""}${val}% (${shift})`;
+    if (val === 0) return "0% (0 мс)";
+    const sign = val > 0 ? "+" : "";
+    const ms = Math.round(val * 22);
+    return `${sign}${val}% (${sign}${ms} мс)`;
   };
   const translationSegmentMinutesText = () => {
     const mins = settings.translationSegmentMinutes || 15;
-    return mins % 60 === 0
-      ? formatTimeUnit(mins / 60, "hour", localizationProvider.lang)
-      : formatTimeUnit(mins, "minute", localizationProvider.lang);
+    if (mins >= 60 && mins % 60 === 0) {
+      return `${mins} хв (${mins / 60} год)`;
+    }
+    return `${mins} хв`;
   };
   return (
     <SettingsSection isOpen={true} title={t("translationSettings")}>
@@ -124,6 +104,15 @@ export function SettingsTranslationSection(
         onChange={(checked) => {
           setSettings("autoTranslateShorts", checked);
           finalProps.onAutoTranslateShortsChange?.(checked);
+        }}
+      />
+      <Switch
+        heading={t("VOTRecognizeSpeech")}
+        description={t("VOTRecognizeSpeechDesc")}
+        checked={settings.recognizeSpeech}
+        onChange={(checked) => {
+          setSettings("recognizeSpeech", checked);
+          finalProps.onRecognizeSpeechChange?.(checked);
         }}
       />
       <Switch
@@ -369,34 +358,6 @@ export function SettingsTranslationSection(
           finalProps.onSendNotifyOnCompleteChange?.(checked);
         }}
       />
-      <Select
-        title={t("VOTTranslationTextService")}
-        options={translationTextServiceOptions}
-        selectedValue={settings.translationService}
-        onSelect={(option) => {
-          const value = option.value as TranslateTextService;
-          setSettings("translationService", value);
-          finalProps.onTranslationServiceSelect?.(value);
-        }}
-      >
-        {t("VOTTranslationTextService")}
-        <br />
-        <vot-block class="vot-select-label__description">
-          {t("VOTTranslationTextServiceDesc")}
-        </vot-block>
-      </Select>
-      <Select
-        title={t("VOTDetectService")}
-        options={detectServiceOptions}
-        selectedValue={settings.detectService}
-        onSelect={(option) => {
-          const value = option.value as DetectService;
-          setSettings("detectService", value);
-          finalProps.onDetectServiceSelect?.(value);
-        }}
-      >
-        {t("VOTDetectService")}
-      </Select>
     </SettingsSection>
   );
 }

@@ -20,18 +20,27 @@
     "256": "icons/icon-256.png"
   },
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
   "permissions": [
-    "storage",
-    "notifications",
-    "activeTab",
-    "scripting",
-    "declarativeNetRequest",
+    "offscreen",
     "declarativeNetRequestWithHostAccess"
   ],
+  "minimum_chrome_version": "116",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
   "host_permissions": [
-    "<all_urls>"
+    "https://translate.googleapis.com/*",
+    "https://translate.google.com/*",
+    "https://clients5.google.com/*",
+    "https://edge.microsoft.com/*",
+    "https://fonts.googleapis.com/*",
+    "https://fonts.google.com/*",
+    "https://music.youtube.com/*",
+    "wss://api.msedgeservices.com/*",
+    "https://api.msedgeservices.com/*"
   ],
   "declarative_net_request": {
     "rule_resources": [
@@ -197,11 +206,10 @@
         "*://accounts.youtube.com/*"
       ],
       "js": [
-        "tap.js"
+        "bridge.js"
       ],
       "run_at": "document_start",
-      "all_frames": true,
-      "world": "MAIN"
+      "all_frames": true
     },
     {
       "matches": [
@@ -357,10 +365,11 @@
         "*://accounts.youtube.com/*"
       ],
       "js": [
-        "bridge.js"
+        "tap.js"
       ],
       "run_at": "document_start",
-      "all_frames": true
+      "all_frames": true,
+      "world": "MAIN"
     },
     {
       "matches": [

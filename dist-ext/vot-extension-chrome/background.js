@@ -1,3 +1,5 @@
+import { buildAllowedRequest } from "./request-policy.js";
+
 // Фоновий сервіс-воркер розширення VOT (MV3) з підтримкою чоловічих та жіночих голосів для 3+ людей
 const EDGE_VOICES_BY_GENDER = {
   uk: { male: ["uk-UA-OstapNeural"], female: ["uk-UA-PolinaNeural"] },
@@ -238,7 +240,39 @@ async function requestEdgeVoice(text, targetLang, speakerId, speechRate, request
   });
 }
 
+const OFFSCREEN_PATH = "local-tts/offscreen.html";
+let creatingOffscreen = null;
+
+async function ensureOffscreen() {
+  const contexts = await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"] });
+  if (contexts.length > 0) return;
+  creatingOffscreen ??= chrome.offscreen.createDocument({
+    url: OFFSCREEN_PATH,
+    // Не AUDIO_PLAYBACK: з ім Chrome закрывае дакумент праз 30 с без гуку.
+    reasons: ["WORKERS"],
+    justification: "Runs the bundled Belarusian speech model in a Web Worker."
+  }).finally(() => { creatingOffscreen = null; });
+  await creatingOffscreen;
+}
+
+async function synthLocal({ text, speakerId, slotMs, pageId, epoch, warmUp }) {
+  await ensureOffscreen();
+  return await chrome.runtime.sendMessage({
+    target: "vot-local-tts",
+    job: { text, gender: parseSpeakerDesc(speakerId).gender, slotMs, pageId, epoch, warmUp }
+  });
+}
+
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  // Лакальны голас не мае запаснога: чужая мова горшая за паведамленне пра памылку.
+  if (msg?.type === "VOT_BG_TTS" && msg.payload?.engine === "local") {
+    synthLocal(msg.payload).then(
+      (result) => sendResponse(result ?? { ok: false }),
+      (err) => sendResponse({ ok: false, error: String(err) })
+    );
+    return true;
+  }
+
   if (msg?.type === "VOT_BG_TTS") {
     (async () => {
       try {
@@ -271,12 +305,13 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.type === "VOT_BG_XHR") {
     (async () => {
       try {
-        const { url, method = "GET", headers = {}, body } = msg.payload || {};
-        const fetchOpts = { method, headers, credentials: "omit" };
-        if (body !== undefined && body !== null && method !== "GET" && method !== "HEAD") {
-          fetchOpts.body = body;
+        const request = buildAllowedRequest(msg.payload);
+        if (!request) {
+          sendResponse({ ok: false, error: "Address is not allowed" });
+          return;
         }
-        const resp = await fetch(url, fetchOpts);
+        const { url, init } = request;
+        const resp = await fetch(url, init);
         const buf = await resp.arrayBuffer();
         const rawHeaders = Array.from(resp.headers.entries()).map(([k, v]) => `${k}: ${v}`).join("\r\n");
         sendResponse({

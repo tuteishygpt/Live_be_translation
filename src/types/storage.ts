@@ -1,23 +1,10 @@
 import type { ResponseLang } from "@vot.js/shared/types/data";
 import type { RawHotkey } from "#modules/hotkeys/types.ts";
-import type {
-  DetectService,
-  TranslateTextService,
-} from "#modules/translateText/types.ts";
-import type { UpdaterInfoStore } from "#modules/updater/store.ts";
 import type { LangOverride } from "../localization/localizationProvider";
 import type { QuickAction } from "../ui/quickAction.ts";
 import type { LanguageSelectKey } from "./components/select";
 import type { Position } from "./components/votButton";
 import type { SubtitleFontFamily, SubtitleFormat } from "./subtitles.ts";
-
-export type LocaleStorageKey =
-  | "localePhrases"
-  | "localeLang"
-  | "localeHash"
-  | "localeVersion"
-  | "localeUpdatedAt"
-  | "localeLangOverride";
 
 export const AUTO_SUBTITLE_LANGUAGE_VALUE = "auto" as const;
 export const ORIGINAL_SUBTITLE_LANGUAGE_VALUE = "original" as const;
@@ -32,6 +19,7 @@ export type ResponseLanguageSubtitles =
 export const storageKeys = [
   "autoTranslate",
   "autoTranslateShorts",
+  "recognizeSpeech",
   "autoPauseOnTranslate",
   "autoSubtitles",
   "dontTranslateLanguages",
@@ -63,11 +51,10 @@ export const storageKeys = [
   "responseLanguageSubtitles",
   "subtitlesTranslationLanguage",
   "defaultVolume",
+  "onlyBypassMediaCSP",
+  "newAudioPlayer",
   "quickAction1",
   "quickAction2",
-  "sendErrorReports",
-  "translationService",
-  "detectService",
   "translationHotkey",
   "subtitlesHotkey",
   "pipHotkey",
@@ -75,13 +62,7 @@ export const storageKeys = [
   "useLivelyVoice",
   "autoHideButtonDelay",
   "compatVersion",
-  "localePhrases",
-  "localeLang",
-  "localeHash",
-  "localeVersion",
-  "localeUpdatedAt",
   "localeLangOverride",
-  "updaterInfo",
 ] as const;
 
 export type CompatibilityVersion =
@@ -89,12 +70,16 @@ export type CompatibilityVersion =
   | "2025-05-09"
   | "2026-08-18"
   | "2026-11-07"
-  | "2026-12-25"
   | "2026-12-26";
 
 export type StorageData = {
   autoTranslate: boolean;
   autoTranslateShorts: boolean;
+  /**
+   * Розпізнавати мовлення у відео без субтитрів. Chrome надсилає його звук до
+   * Google, а Edge — до Microsoft, тож в Edge це спершу вимкнено.
+   */
+  recognizeSpeech: boolean;
   autoPauseOnTranslate: boolean;
   autoSubtitles: boolean;
   dontTranslateLanguages: LanguageSelectKey[];
@@ -144,11 +129,10 @@ export type StorageData = {
   responseLanguageSubtitles: ResponseLanguageSubtitles;
   subtitlesTranslationLanguage: LangOverride;
   defaultVolume: number;
+  onlyBypassMediaCSP: boolean;
+  newAudioPlayer: boolean;
   quickAction1: QuickAction;
   quickAction2: QuickAction;
-  sendErrorReports: boolean;
-  translationService: TranslateTextService;
-  detectService: DetectService;
   // hotkey block
   translationHotkey: RawHotkey;
   subtitlesHotkey: RawHotkey;
@@ -158,13 +142,7 @@ export type StorageData = {
   useLivelyVoice: boolean;
   autoHideButtonDelay: number;
   compatVersion: CompatibilityVersion;
-  localePhrases: string;
-  localeLang: string;
-  localeHash: string;
-  localeVersion: string;
-  localeUpdatedAt: number;
   localeLangOverride: string;
-  updaterInfo: UpdaterInfoStore;
 };
 
 export type StorageKey = keyof StorageData extends (typeof storageKeys)[number]

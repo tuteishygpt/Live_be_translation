@@ -48,7 +48,7 @@ Available paths:
 Limitations:
 
 - Doesn't work in the video preview
-- The security policy (CSP) of the site can block the sound of the translation
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Piped
 
@@ -71,7 +71,7 @@ Available paths:
 Limitations:
 
 - Doesn't work in the video preview
-- The security policy (CSP) of the site can block the sound of the translation
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Preservetube
 
@@ -206,7 +206,7 @@ Available (sub)domains:
 
 Limitations:
 
-- The security policy (CSP) of the site can block the sound of the translation
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Vimeo
 
@@ -232,7 +232,7 @@ Available paths:
 
 Limitations:
 
-- The security policy (CSP) of the site can block the sound of the translation
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Xvideos
 
@@ -251,7 +251,7 @@ Available paths:
 
 Limitations:
 
-- The security policy (CSP) of the site can block the sound of the translation
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Xhamster
 
@@ -376,7 +376,7 @@ Available paths:
 Limitations:
 
 - The translation in the feed doesn't work (It only works in open videos)
-- The security policy (CSP) of the site can block the sound of the translation
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Rumble
 
@@ -409,7 +409,7 @@ Available paths:
 
 Limitations:
 
-- The security policy (CSP) of the site can block the sound of the translation
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Rutube
 
@@ -711,7 +711,7 @@ Available paths:
 
 Limitations:
 
-- The security policy (CSP) of the site can block the sound of the translation
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Kick
 
@@ -744,7 +744,7 @@ Available paths:
 
 Limitations:
 
-- The security policy (CSP) of the site can block the sound of the translation
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Epicgames
 
@@ -798,7 +798,7 @@ Available paths:
 
 Limitations:
 
-- The security policy (CSP) of the site can block the sound of the translation
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Udemy
 
@@ -880,7 +880,7 @@ Available paths:
 
 Limitations:
 
-- The security policy (CSP) of the site can block the sound of the translation
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Dzen
 
@@ -931,7 +931,7 @@ Available paths:
 
 Limitations:
 
-- The security policy (CSP) of the site can block the sound of the translation
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Artstation
 
@@ -1087,7 +1087,7 @@ Available paths:
 
 Limitations:
 
-- The security policy (CSP) of the site can block the sound of the translation
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Deeplearningai
 
@@ -1225,7 +1225,7 @@ Available paths:
 
 Limitations:
 
-- The security policy (CSP) of the site can block the sound of the translation
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## AcFun
 
@@ -1242,7 +1242,7 @@ Available paths:
 
 Limitations:
 
-- The security policy (CSP) of the site can block the sound of the translation
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## GETTR
 
@@ -1296,7 +1296,7 @@ Available paths:
 
 Limitations:
 
-- The security policy (CSP) of the site can block the sound of the translation
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Naver TV
 
@@ -1340,7 +1340,7 @@ Available paths:
 
 Limitations:
 
-- The security policy (CSP) of the site can block the sound of the translation
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Snapchat
 
@@ -1357,7 +1357,7 @@ Available paths:
 
 Limitations:
 
-- The security policy (CSP) of the site can block the sound of the translation
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Beacon
 
@@ -1382,7 +1382,7 @@ Available (sub)domains:
 
 Limitations:
 
-- The security policy (CSP) of the site can block the sound of the translation
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## Craftsy
 
@@ -1412,7 +1412,7 @@ Available paths:
 
 Limitations:
 
-- The security policy (CSP) of the site can block the sound of the translation
+- To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way
 
 ## NZ Herald
 
@@ -1452,6 +1452,14 @@ Available (sub)domains:
 Available paths:
 
 - /profile/USER/post/POST_ID
+
+## Ted
+
+Status: [✅] Working
+
+Available (sub)domains:
+
+- 
 
 ## Direct link to MP4/WEBM
 

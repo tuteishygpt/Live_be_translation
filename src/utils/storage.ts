@@ -83,37 +83,6 @@ async function migrateNovember2026(
   };
 }
 
-/** Дані й налаштування колишніх серверів Яндекса, зокрема токен акаунта. */
-const YANDEX_STORAGE_KEYS = [
-  "account",
-  "m3u8ProxyHost",
-  "proxyWorkerHost",
-  "mediaProxyHost",
-  "translateProxyEnabled",
-  "translateProxyEnabledDefault",
-  "translateAPIErrors",
-  "useAudioDownload",
-  "newAudioPlayer",
-  "onlyBypassMediaCSP",
-];
-
-async function migrateDecember2026(
-  data: Record<string, unknown>,
-): Promise<Record<string, unknown>> {
-  await Promise.all(
-    YANDEX_STORAGE_KEYS.map((key) => votStorage.deleteRaw(key)),
-  );
-
-  const migratedData = { ...data };
-  for (const key of ["translationService", "detectService"] as const) {
-    if (migratedData[key] === "yandexbrowser") {
-      migratedData[key] = "google";
-      await votStorage.set(key, "google");
-    }
-  }
-  return migratedData;
-}
-
 /** Shorts, які досі перекладалися разом з іншими відео, перекладаються й далі. */
 async function splitAutoTranslateSetting(
   data: Record<string, unknown>,
@@ -142,17 +111,9 @@ export async function updateConfig<T>(
 
   if (sourceVersion === "2026-08-18") {
     migratedData = await migrateNovember2026(migratedData);
-    sourceVersion = "2026-11-07";
   }
 
-  if (sourceVersion === "2026-11-07") {
-    migratedData = await migrateDecember2026(migratedData);
-    sourceVersion = "2026-12-25";
-  }
-
-  if (sourceVersion === "2026-12-25") {
-    migratedData = await splitAutoTranslateSetting(migratedData);
-  }
+  migratedData = await splitAutoTranslateSetting(migratedData);
 
   return {
     ...migratedData,

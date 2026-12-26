@@ -169,6 +169,11 @@ export class VideoVoiceListener {
       : (this.lastSpeaker ?? fallbackSpeakerId ?? "male:0:0");
   }
 
+  /** Whether the voice of a phrase itself, not of an earlier one, is known. */
+  hasHeard(startMs: number, endMs: number): boolean {
+    return judgeVoice(this.history.between(startMs, endMs)) !== null;
+  }
+
   /** Another person may start to speak at this moment. */
   expectTurn(timeMs: number): void {
     this.history.expectTurn(timeMs);

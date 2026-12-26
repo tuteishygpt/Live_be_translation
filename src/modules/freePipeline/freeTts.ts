@@ -1,7 +1,12 @@
 import { isChromeWithoutEdgeVoices } from "#utils/edgeBrowser.ts";
 import { GM_fetch } from "#utils/gm.ts";
-import { sanitizeTargetLang } from "#utils/localization.ts";
+import { isLocalTtsLang, sanitizeTargetLang } from "#utils/localization.ts";
 import logger from "#utils/logger.ts";
+import {
+  cancelLocalSpeech,
+  LOCAL_TTS_TIMEOUT_MS,
+  synthesizeLocalSpeech,
+} from "./localTts";
 import {
   convertVoice,
   medianPitch,
@@ -60,6 +65,8 @@ export interface SpeakCueOptions {
   speakerId: string | number;
   preferEngine: VoiceEngine;
   durationMs: number;
+  /** Повна тривалість репліки: під неї локальна модель підбирає темп */
+  slotMs?: number;
   videoPlaybackRate: number;
   volume: number;
   lipSyncSettings?: Partial<LipSyncSettingsConfig>;
@@ -100,12 +107,16 @@ function getSynthCacheKey(
   targetLang: string,
   speakerId: string | number,
   preferEngine: VoiceEngine,
+  slotMs = 0,
 ): string {
   if (preferEngine === "chrome" || isChromeWithoutEdgeVoices()) {
     // The only Google voice is converted after loading
     return `chrome|${targetLang}|${text.trim()}`;
   }
   const desc = parseSpeakerDescriptor(speakerId);
+  if (isLocalTtsLang(targetLang)) {
+    return `local|${targetLang}|${desc.gender}|${Math.round(slotMs)}|${text.trim()}`;
+  }
   return `${preferEngine}|${targetLang}|${desc.gender}:${desc.genderIndex}|${text.trim()}`;
 }
 
@@ -699,8 +710,9 @@ export async function ensureWebSpeechVoices(): Promise<SpeechSynthesisVoice[]> {
 export async function hasNativeWebSpeechVoiceForLang(
   targetLang: string,
 ): Promise<boolean> {
-  const voices = await ensureWebSpeechVoices();
   const safeLang = sanitizeTargetLang(targetLang, "uk");
+  if (isLocalTtsLang(safeLang)) return false;
+  const voices = await ensureWebSpeechVoices();
   return voices.some((v) => voiceMatchesLang(v, safeLang));
 }
 
@@ -836,14 +848,20 @@ export function splitTextIntoTtsChunks(
   return chunks;
 }
 
-async function requestExtensionBackgroundTts(
-  payload: {
-    engine: "edge" | "chrome";
-    text: string;
-    targetLang: string;
-    speakerId: string | number;
-    speechRate: number;
-  },
+export type BackgroundTtsPayload = {
+  engine: VoiceEngine;
+  text: string;
+  targetLang: string;
+  speakerId: string | number;
+  speechRate: number;
+  slotMs?: number;
+  pageId?: string;
+  epoch?: number;
+  warmUp?: boolean;
+};
+
+export async function requestExtensionBackgroundTts(
+  payload: BackgroundTtsPayload,
   signal?: AbortSignal,
 ): Promise<SynthesizedCueAudio | null> {
   if (
@@ -887,7 +905,10 @@ async function requestExtensionBackgroundTts(
       finish(null);
     };
 
-    const timer = setTimeout(() => finish(null), EXTENSION_TTS_TIMEOUT_MS);
+    const timer = setTimeout(
+      () => finish(null),
+      payload.engine === "local" ? LOCAL_TTS_TIMEOUT_MS : EXTENSION_TTS_TIMEOUT_MS,
+    );
     signal?.addEventListener("abort", () => finish(null), { once: true });
 
     globalThis.window.addEventListener(
@@ -1246,9 +1267,16 @@ export async function synthesizeCueAudioWithBidirectionalFallback(
   preferEngine: VoiceEngine,
   speechRate = 1.0,
   signal?: AbortSignal,
+  slotMs = 0,
 ): Promise<SynthesizedCueAudio | null> {
   const safeLang = sanitizeTargetLang(targetLang, "uk");
-  const cacheKey = getSynthCacheKey(text, safeLang, speakerId, preferEngine);
+  const cacheKey = getSynthCacheKey(
+    text,
+    safeLang,
+    speakerId,
+    preferEngine,
+    slotMs,
+  );
   const cached = synthesizedAudioCache.get(cacheKey);
   if (cached) {
     return cached;
@@ -1270,7 +1298,18 @@ export async function synthesizeCueAudioWithBidirectionalFallback(
     );
     return audioBytes && { audioBytes, engine: "chrome" };
   };
-  const task = (async () => {
+  const task = (async (): Promise<SynthesizedCueAudio | null> => {
+    if (isLocalTtsLang(safeLang)) {
+      const audioBytes = await synthesizeLocalSpeech(
+        { text, targetLang: safeLang, speakerId, slotMs },
+        signal,
+      );
+      if (!audioBytes) return null;
+      const audio: SynthesizedCueAudio = { audioBytes, engine: "local" };
+      setSynthCache(cacheKey, audio);
+      return audio;
+    }
+
     const prefersEdge = preferEngine === "edge" && !isChromeWithoutEdgeVoices();
     const audio =
       (prefersEdge ? await synthesizeEdge() : null) ??
@@ -1297,10 +1336,17 @@ export function prefetchCueAudio(
   targetLang: string,
   speakerId: string | number,
   preferEngine: VoiceEngine,
+  slotMs = 0,
 ): void {
   if (!text.trim()) return;
   const safeLang = sanitizeTargetLang(targetLang, "uk");
-  const cacheKey = getSynthCacheKey(text, safeLang, speakerId, preferEngine);
+  const cacheKey = getSynthCacheKey(
+    text,
+    safeLang,
+    speakerId,
+    preferEngine,
+    slotMs,
+  );
   if (
     synthesizedAudioCache.has(cacheKey) ||
     synthesizedAudioInFlight.has(cacheKey)
@@ -1313,7 +1359,17 @@ export function prefetchCueAudio(
     speakerId,
     preferEngine,
     1.0,
+    undefined,
+    slotMs,
   ).catch(() => undefined);
+}
+
+/** Відкидає ще не розпочатий локальний синтез після перемотування чи зупинки. */
+export function dropPendingLocalSpeech(): void {
+  cancelLocalSpeech();
+  for (const key of synthesizedAudioInFlight.keys()) {
+    if (key.startsWith("local|")) synthesizedAudioInFlight.delete(key);
+  }
 }
 
 let sharedTtsAudioContext: AudioContext | null = null;
@@ -1560,7 +1616,8 @@ async function playAudioBytesWithWebAudioOrElement(
   });
 
   return await new Promise<boolean>((resolve) => {
-    const dataUrl = `data:audio/mpeg;base64,${uint8ArrayToBase64(audioBytes)}`;
+    const mimeType = engine === "local" ? "audio/wav" : "audio/mpeg";
+    const dataUrl = `data:${mimeType};base64,${uint8ArrayToBase64(audioBytes)}`;
     const audio = new Audio(dataUrl);
     audio.volume = Math.min(1, Math.max(0, volume));
     audio.preservesPitch = true;
@@ -1639,6 +1696,7 @@ export async function speakCueWithBidirectionalFallback(
     speakerId,
     preferEngine,
     durationMs,
+    slotMs,
     videoPlaybackRate,
     volume,
     lipSyncSettings,
@@ -1667,7 +1725,7 @@ export async function speakCueWithBidirectionalFallback(
   });
   const clampedVolume = Math.min(1, Math.max(0, volume));
 
-  const voices = await ensureWebSpeechVoices();
+  const voices = isLocalTtsLang(safeLang) ? [] : await ensureWebSpeechVoices();
   const { primaryPool, fallbackPool } = selectWebSpeechVoicePool(
     voices,
     safeLang,
@@ -1770,6 +1828,8 @@ export async function speakCueWithBidirectionalFallback(
     speakerId,
     preferEngine,
     initialPlan.ttsRate,
+    undefined,
+    slotMs,
   );
 
   if (!netAudio || signal?.aborted) {

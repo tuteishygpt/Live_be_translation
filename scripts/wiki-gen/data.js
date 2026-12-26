@@ -347,6 +347,6 @@ const extraData = {
   },
 };
 
-const sitesBlackList = ["porntn", "yandexdisk", "kinopoisk"];
+const sitesBlackList = ["porntn", "kinopoisk"];
 
 export { extraData, siteData, sitesBlackList };

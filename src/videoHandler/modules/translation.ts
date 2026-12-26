@@ -5,6 +5,8 @@ export {
 } from "./smartDuckingRuntime";
 export {
   cancelDeferredTranslationResume,
+  handlePlaybackResumedTranslationRefresh,
+  refreshTranslationAudio,
   syncTranslationPlaybackVolume,
   translateFunc,
   updateTranslation,

@@ -21,7 +21,6 @@ window.addEventListener("vot-ext-xhr-request", (event) => {
 
 // На YouTube Edge називає себе Chrome, тож справжню назву браузера повідомляє фоновий воркер
 chrome.runtime.sendMessage({ type: "VOT_BG_BROWSER" }, (resp) => {
-  if (!chrome.runtime.lastError && resp?.edge) {
-    document.documentElement?.setAttribute("data-vot-browser", "edge");
-  }
+  if (chrome.runtime.lastError || !resp) return;
+  document.documentElement?.setAttribute("data-vot-browser", resp.edge ? "edge" : "other");
 });

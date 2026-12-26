@@ -6,7 +6,8 @@ import { extraData, siteData, sitesBlackList } from "./data";
 import locales from "./locales";
 
 const availableSites = sites.filter(
-  (site) => !sitesBlackList.includes(site.host),
+  (site) =>
+    !sitesBlackList.includes(site.host) && !site.host.startsWith("yan"),
 );
 
 const MAX_VARIANTS = 256;

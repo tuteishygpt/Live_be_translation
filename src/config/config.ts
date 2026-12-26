@@ -4,10 +4,6 @@ import type { CompatibilityVersion } from "../types/storage.ts";
 
 export const EXT_NAME_FALLBACK = "VOT";
 
-const repoPath = "Bunnyx1x456/voice-over-translation";
-export const contentUrl = `https://raw.githubusercontent.com/${repoPath}`;
-export const repositoryUrl = `https://github.com/${repoPath}`;
-
 /**
  * 0% - 100% - default volume of the video with the translation
  */

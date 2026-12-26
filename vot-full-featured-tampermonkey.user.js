@@ -1,9 +1,8 @@
 // ==UserScript==
 // @name         Voice Over Translation - Full Featured
-// @namespace    https://github.com/ilyhalight/voice-over-translation
+// @namespace    vot
 // @version      2.0.0
 // @description  Advanced video translation with Google Gemini AI and Microsoft Edge TTS support
-// @author       Toil & Community
 // @match        *://youtube.com/*
 // @match        *://*.youtube.com/*
 // @match        *://youtube-nocookie.com/*
@@ -26,8 +25,6 @@
 // @match        *://*.bilibili.com/*
 // @match        *://ted.com/*
 // @match        *://*.ted.com/*
-// @match        *://yandexdisk.com/*
-// @match        *://*.yandexdisk.com/*
 // @match        *://coub.com/*
 // @match        *://*.coub.com/*
 // @match        *://vine.co/*
@@ -105,11 +102,6 @@
 // @grant        GM_addStyle
 // @grant        GM_getResourceURL
 // @grant        unsafeWindow
-// @connect      api.browser.yandex.ru
-// @connect      translate.toil.cc
-// @connect      detect-v2.toil.kim
-// @connect      m3u8.toil.cc
-// @connect      vot.toil.cc
 // @connect      api.cognitive.microsofttranslator.com
 // @connect      api.cognitive.microsoft.com
 // @connect      translate.googleapis.com
@@ -124,7 +116,6 @@
 // @require      https://cdn.jsdelivr.net/npm/chaimu@latest/dist/browser.js
 // @require      https://cdn.jsdelivr.net/npm/@google/generative-ai@latest/dist/browser.min.js
 // @require      https://cdn.jsdelivr.net/npm/edge-tts-universal@latest/dist/browser.min.js
-// @icon         https://raw.githubusercontent.com/ilyhalight/voice-over-translation/master/src/assets/128.png
 // @license      MIT
 // ==/UserScript==
 
@@ -144,8 +135,8 @@
 
   // Configuration
   const CONFIG = {
-    DEFAULT_TRANSLATION_SERVICE: "yandexbrowser",
-    DEFAULT_DETECT_SERVICE: "yandexbrowser",
+    DEFAULT_TRANSLATION_SERVICE: "msedge",
+    DEFAULT_DETECT_SERVICE: "msedge",
     DEFAULT_TTS_SERVICE: "edge-tts",
     STORAGE_KEYS: {
       TRANSLATION_SERVICE: "translationService",
@@ -393,13 +384,11 @@
       switch (service) {
         case "gemini":
           return await this.translateWithGemini(text, toLang);
-        case "yandexbrowser":
         case "msedge":
-          return await this.translateWithFOSWLY(
+          return await this.translateWithGoogle(
             text,
             fromLang,
             toLang,
-            service,
           );
         default:
           return text;
@@ -433,26 +422,29 @@
       }
     }
 
-    async translateWithFOSWLY(text, fromLang, toLang, service) {
+    async translateWithGoogle(text, fromLang, toLang) {
       try {
-        // Use FOSWLY Translate API (you'll need to implement this based on your existing code)
-        const langPair = fromLang && toLang ? `${fromLang}-${toLang}` : toLang;
-
-        // This is a simplified example - you'd need to implement the actual API call
+        const params = new URLSearchParams({
+          client: "gtx",
+          sl: fromLang || "auto",
+          tl: toLang,
+          dt: "t",
+          q: text,
+        });
         const response = await GM.xmlHttpRequest({
           method: "GET",
-          url: `https://translate.toil.cc/v2/translate?text=${encodeURIComponent(text)}&lang=${langPair}&service=${service}`,
+          url: `https://translate.googleapis.com/translate_a/single?${params}`,
           timeout: 5000,
         });
 
         if (response.status === 200) {
           const data = JSON.parse(response.responseText);
-          return data.translations[0] || text;
+          return data[0].map((part) => part[0]).join("") || text;
         } else {
-          throw new Error("FOSWLY API request failed");
+          throw new Error("Google Translate request failed");
         }
       } catch (error) {
-        console.error("[VOT] FOSWLY translation error:", error);
+        console.error("[VOT] Google translation error:", error);
         return text;
       }
     }
@@ -879,8 +871,7 @@
                         <div class="vot-full-form-group">
                             <label for="translationService">Primary Translation Service:</label>
                             <select id="translationService">
-                                <option value="yandexbrowser" ${translationService === "yandexbrowser" ? "selected" : ""}>Yandex Browser</option>
-                                <option value="msedge" ${translationService === "msedge" ? "selected" : ""}>Microsoft Edge</option>
+                                <option value="msedge" ${translationService === "msedge" ? "selected" : ""}>Google</option>
                                 <option value="gemini" ${translationService === "gemini" ? "selected" : ""}>Google Gemini AI</option>
                             </select>
                         </div>

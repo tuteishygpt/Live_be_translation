@@ -9,7 +9,7 @@ function createVideoHandler() {
 
   return {
     calls,
-    data: { useLivelyVoice: true },
+    data: {},
     site: {
       host: "youtube",
       additionalData: undefined,
@@ -20,7 +20,7 @@ function createVideoHandler() {
       videoId: "video",
       isStream: false,
       detectedLanguage: "en",
-      responseLanguage: "uk",
+      responseLanguage: "ru",
     },
     getVideoData: async () => {
       throw new Error("getVideoData should not run");
@@ -39,7 +39,7 @@ function createVideoHandler() {
 }
 
 describe("translation button command", () => {
-  test("starts the translation without signing in anywhere", async () => {
+  test("detects the language and starts the translation", async () => {
     const videoHandler = createVideoHandler();
     const buttonStates: Array<[string, string]> = [];
 
@@ -52,8 +52,6 @@ describe("translation button command", () => {
       },
     });
 
-    expect(videoHandler.data.useLivelyVoice).toBe(true);
-    expect(localStorage.getItem("useLivelyVoice")).toBeNull();
     expect(buttonStates).toEqual([]);
     expect(videoHandler.calls.ensureDetectedLanguage).toBe(1);
     expect(videoHandler.calls.translateFunc).toBe(1);

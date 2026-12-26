@@ -1,8 +1,9 @@
 import type { ServiceConf } from "@vot.js/ext/types/service";
 import type { RequestLang, ResponseLang } from "@vot.js/shared/types/data";
+import Chaimu from "chaimu/client";
+import { initAudioContext } from "chaimu/player";
 import { CacheManager } from "#modules/cache/manager.ts";
 import { getFreeLipSyncController } from "#modules/freePipeline/freeLipSyncPlayer.ts";
-import { getLiveSpeech } from "#modules/freePipeline/liveSpeech.ts";
 import { FullscreenHelper } from "#modules/fullscreen/helper.ts";
 import { getHostElement } from "#utils/dom.ts";
 import { sanitizeTargetLang } from "#utils/localization.ts";
@@ -27,7 +28,8 @@ import { isSameOverlayMount } from "./ui/mount";
 import { OverlayVisibilityController } from "./ui/overlayVisibilityController";
 import debug from "./utils/debug";
 import { getEnvironmentInfo as getEnvironmentInfoImpl } from "./utils/environment";
-import { getErrorMessage } from "./utils/errors";
+import { toErrorMessage } from "./utils/errors";
+import { GM_fetch } from "./utils/gm";
 import {
   createIntervalIdleChecker,
   type IntervalIdleChecker,
@@ -38,7 +40,7 @@ import {
   snapVolume01,
   volume01ToPercent,
 } from "./utils/volume";
-import VOTLocalizedError from "./VOTLocalizedError";
+import type VOTLocalizedError from "./VOTLocalizedError";
 import {
   getAutoHideDelay as getAutoHideDelayImpl,
   initExtraEvents as initExtraEventsImpl,
@@ -60,6 +62,7 @@ import {
 import {
   applyManualVideoVolumeOverride as applyManualVideoVolumeOverrideImpl,
   cancelDeferredTranslationResume as cancelDeferredTranslationResumeImpl,
+  refreshTranslationAudio as refreshTranslationAudioImpl,
   setupAudioSettings as setupAudioSettingsImpl,
   stopSmartVolumeDucking as stopSmartVolumeDuckingImpl,
   syncTranslationPlaybackVolume as syncTranslationPlaybackVolumeImpl,
@@ -74,15 +77,6 @@ import {
 } from "./videoHandler/volumeLink";
 
 const RESOLVED_VOID_PROMISE: Promise<void> = Promise.resolve();
-
-function getWebkitAudioContext(): typeof AudioContext | undefined {
-  return (
-    globalThis as typeof globalThis & {
-      webkitAudioContext?: typeof AudioContext;
-    }
-  ).webkitAudioContext;
-}
-
 type InternalVideoVolumeSetHistoryEntry = {
   at: number;
   percent: number;
@@ -118,6 +112,8 @@ export class VideoHandler {
   firstPlay = true;
   audioContext?: AudioContext;
 
+  audioPlayer!: Chaimu;
+
   abortController!: AbortController;
   actionsAbortController!: AbortController;
 
@@ -127,6 +123,8 @@ export class VideoHandler {
 
   cacheManager!: CacheManager;
   downloadTranslation: DownloadTranslationState | null = null;
+
+  isRefreshingTranslation = false;
 
   volumeOnStart?: number;
   autoVolumeMutedOnStart?: boolean;
@@ -155,7 +153,6 @@ export class VideoHandler {
 
   smartVolumeSpeechGateOpen = false;
   smartVolumeIsDucked = false;
-  hadAsyncWait = false;
 
   pausedByTranslation = false;
   cancelDeferredTranslationResume: (() => void) | null = null;
@@ -177,7 +174,6 @@ export class VideoHandler {
   videoManager!: VOTVideoManager;
   hotkeyController: HotkeyController;
 
-  /** Субтитри, які зараз показано або озвучено */
   activeSubtitles: ProcessedSubtitles | null = null;
 
   syncVolumeObserver?: MutationObserver;
@@ -244,11 +240,16 @@ export class VideoHandler {
     };
   }
 
-  getTranslationCacheKey(videoId: string, from: string, to: string): string {
+  getTranslationCacheKey(
+    videoId: string,
+    from: string,
+    to: string,
+  ): string {
+    const requestLangForApi = from as RequestLang;
     const safeTo = sanitizeTargetLang(to, "uk");
     const useLivelyVoice =
       this.isLivelyVoiceAllowed(safeTo) && this.data?.useLivelyVoice;
-    return `${videoId}_${from}_${safeTo}_${useLivelyVoice}`;
+    return `${videoId}_${requestLangForApi}_${safeTo}_${useLivelyVoice}`;
   }
 
   getSubtitlesCacheKey(
@@ -268,7 +269,11 @@ export class VideoHandler {
   ): string | undefined {
     const safeResLang = sanitizeTargetLang(responseLanguage, "uk");
     return (
-      resolveSubtitlesLanguage(preference, detectedLanguage, safeResLang) ??
+      resolveSubtitlesLanguage(
+        preference,
+        detectedLanguage,
+        safeResLang,
+      ) ??
       safeResLang ??
       detectedLanguage
     );
@@ -468,9 +473,7 @@ export class VideoHandler {
     if (this.audioContext) return this.audioContext;
     if (!this.isAudioContextSupported) return undefined;
     try {
-      const AudioContextClass =
-        globalThis.AudioContext ?? getWebkitAudioContext();
-      this.audioContext = new AudioContextClass();
+      this.audioContext = initAudioContext();
       return this.audioContext;
     } catch (err) {
       logger.warn("Failed to init AudioContext, falling back:", err);
@@ -479,10 +482,42 @@ export class VideoHandler {
   }
 
   get isAudioContextSupported() {
+    const webkitAudioContext = (
+      globalThis as typeof globalThis & {
+        webkitAudioContext?: typeof AudioContext;
+      }
+    ).webkitAudioContext;
     return (
-      globalThis.AudioContext !== undefined ||
-      getWebkitAudioContext() !== undefined
+      globalThis.AudioContext !== undefined || webkitAudioContext !== undefined
     );
+  }
+
+  getPreferAudio() {
+    if (!this.getAudioContext()) return true;
+    if (!this.data) return true;
+    if (!this.data.newAudioPlayer) return true;
+    if (this.videoData?.isStream) return true;
+    if (this.data.newAudioPlayer && !this.data.onlyBypassMediaCSP) return false;
+    return !this.site.needBypassCSP;
+  }
+
+  createPlayer() {
+    const preferAudio = this.getPreferAudio();
+    const audioContext = this.getAudioContext();
+    debug.log("preferAudio:", preferAudio);
+    this.audioPlayer = new Chaimu({
+      video: this.video,
+      debug: Boolean(DEBUG_MODE),
+      fetchFn: GM_fetch,
+      fetchOpts: {
+        timeout: 0,
+      },
+      preferAudio,
+    });
+    if (preferAudio && audioContext) {
+      (this.audioPlayer as any).audioContext = audioContext;
+    }
+    return this;
   }
 
   isLikelyInternalVideoVolumeChange(observedPercent: number) {
@@ -515,9 +550,14 @@ export class VideoHandler {
     return this;
   }
 
-  /** Чи увімкнено зараз озвучку перекладу */
-  hasActiveSource(): boolean {
-    return getFreeLipSyncController(this).isActive;
+  /**
+   * @returns {boolean} True if the extension audio player or Free WebSpeech Lip-Sync controller has an active source
+   */
+  hasActiveSource() {
+    return Boolean(
+      this.audioPlayer?.player?.src ||
+        getFreeLipSyncController(this).isActive,
+    );
   }
 
   initExtraEvents() {
@@ -722,12 +762,20 @@ export class VideoHandler {
     const cleanup = async () => {
       cancelDeferredTranslationResumeImpl(this);
       getFreeLipSyncController(this).stop();
+      if (this.audioPlayer?.player) {
+        try {
+          this.audioPlayer.player.removeVideoEvents();
+          this.audioPlayer.player.src = "";
+          await this.audioPlayer.player.clear();
+        } catch (err) {
+          debug.log("[stopTranslate] audioPlayer cleanup error", err);
+        }
+      }
       this.activeTranslation = null;
       this.uiManager.votOverlayView?.overlayViewControls?.setShowDownloadTranslation(
         false,
       );
       this.downloadTranslation = null;
-      this.hadAsyncWait = false;
       this.transformBtn("none", t("translateVideo"));
 
       const restoreVolume =
@@ -755,13 +803,20 @@ export class VideoHandler {
     return this.stopTranslatePromise ?? RESOLVED_VOID_PROMISE;
   }
 
-  updateTranslationErrorMsg(error: unknown, signal?: AbortSignal): void {
-    if (signal?.aborted) return;
+  async updateTranslationErrorMsg(
+    error: unknown,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    if (signal?.aborted) {
+      return;
+    }
+    const { name, localizedMessage } = (error ??
+      {}) as Partial<VOTLocalizedError>;
     this.transformBtn(
       "error",
-      error instanceof VOTLocalizedError
-        ? error.localizedMessage
-        : getErrorMessage(error) || t("requestTranslationFailed"),
+      name === "VOTLocalizedError" && localizedMessage
+        ? localizedMessage
+        : toErrorMessage(error),
     );
   }
 
@@ -779,12 +834,7 @@ export class VideoHandler {
       this.volumeLinkState.initialized = false;
     }
 
-    // Розпізнане наживо можна завантажити лише як субтитри: наперед його немає
-    if (
-      this.videoData &&
-      !this.videoData.isStream &&
-      !getLiveSpeech(this.activeSubtitles)
-    ) {
+    if (this.videoData && !this.videoData.isStream) {
       overlayViewControls?.setShowDownloadTranslation(true);
       this.downloadTranslation = {
         url: audioUrl,
@@ -792,11 +842,12 @@ export class VideoHandler {
       };
     }
     this.syncTranslationPlaybackVolume();
-    if (this.data?.sendNotifyOnComplete && this.hadAsyncWait && isSuccess) {
+    if (this.data?.sendNotifyOnComplete && isSuccess) {
       this.notifier.translationCompleted(globalThis.location.hostname);
-      this.hadAsyncWait = false;
     }
   }
+
+  refreshTranslationAudio = refreshTranslationAudioImpl;
 
   updateTranslation = updateTranslationImpl;
 
@@ -841,6 +892,7 @@ export class VideoHandler {
 
     cancelDeferredTranslationResumeImpl(this);
     getFreeLipSyncController(this).stop();
+    await this.audioPlayer.replaceVideo(video);
     this.abortController.abort();
     this.releaseExtraEvents();
 
@@ -873,30 +925,6 @@ export class VideoHandler {
     }
     this.interactionChecker?.destroy();
     this.uiManager.release();
-  }
-
-  collectReportInfo() {
-    const info = getEnvironmentInfoImpl();
-    const detectedLanguage = this.videoData?.detectedLanguage ?? "unknown";
-    const responseLanguage = this.videoData?.responseLanguage ?? "unknown";
-    const additionalInfo = `<details>
-<summary>Autogenerated by VOT:</summary>
-<ul>
-  <li>OS: ${info.os}</li>
-  <li>Browser: ${info.browser}</li>
-  <li>Loader: ${info.loader}</li>
-  <li>Script version: ${info.scriptVersion}</li>
-  <li>URL: <code>${info.url}</code></li>
-  <li>Lang: <code>${detectedLanguage}</code> -> <code>${responseLanguage}</code> (Lively voice: ${this.data?.useLivelyVoice ?? false})</li>
-</ul>
-</details>`;
-    const template = "1-bug-report-en.yml";
-    return {
-      template,
-      os: info.os,
-      "script-version": info.scriptVersion,
-      "additional-info": additionalInfo,
-    };
   }
 
   releaseExtraEvents = releaseExtraEventsImpl;

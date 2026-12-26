@@ -26,7 +26,6 @@ export interface ExtensionHeaders {
   name?: string;
   description?: string;
   version?: string;
-  author?: string;
   match?: string[];
   exclude?: string[];
   connect?: string[];

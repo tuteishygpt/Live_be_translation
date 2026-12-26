@@ -10,8 +10,11 @@ import {
   sanitizeTargetLang,
 } from "#utils/localization.ts";
 
-import { captureException } from "../modules/telemetry/client";
-import { getTranslationTags } from "../modules/telemetry/context";
+import {
+  getYoutubeAudioFormatLanguage as getYoutubeAudioFormatLanguageTag,
+  selectSmallestAudioFormat,
+} from "../utils/youtubeAudioFormat";
+import { localizationProvider } from "../localization/localizationProvider";
 import type { VideoData as RuntimeVideoData } from "../types/videoHandler";
 import debug from "../utils/debug";
 import { GM_fetch } from "../utils/gm";
@@ -20,10 +23,6 @@ import { snapVolume01, volume01ToPercent } from "../utils/volume";
 import type { VideoHandler } from "../VideoHandler";
 import VOTLocalizedError from "../VOTLocalizedError";
 import { isExternalVolumeHost } from "./hostPolicies";
-import {
-  getYoutubeAudioFormatLanguage as getYoutubeAudioFormatLanguageTag,
-  selectSmallestAudioFormat,
-} from "./youtubeAudioLanguage";
 
 const FORCED_DETECTED_LANGUAGE_BY_HOST: Record<string, RequestLang> = {
   rutube: "ru",
@@ -483,24 +482,11 @@ export class VOTVideoManager {
   }
 
   private async fetchRawVideoData() {
-    const { site } = this.videoHandler;
-    try {
-      return await getVideoData(site, {
-        fetchFn: GM_fetch,
-        video: this.videoHandler.video,
-        // Якою мовою шукати готові субтитри на сайті
-        language: sanitizeTargetLang(this.videoHandler.translateToLang, "uk"),
-      });
-    } catch (err) {
-      captureException(err, {
-        source: "videoData",
-        operation: "getVideoData",
-        dedupeKey: globalThis.location.href,
-        redactedMessage: "getVideoData failed",
-        tags: getTranslationTags({ site }),
-      });
-      throw err;
-    }
+    return await getVideoData(this.videoHandler.site, {
+      fetchFn: GM_fetch,
+      video: this.videoHandler.video,
+      language: localizationProvider.lang,
+    });
   }
 
   async getVideoData() {

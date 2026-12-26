@@ -11,6 +11,8 @@ function shouldSkipIframeBootstrap(input: BootstrapPolicyInput): boolean {
   return (
     input.href === "about:blank" ||
     input.href.startsWith("about:srcdoc") ||
+    (input.origin === "https://www.youtube.com" &&
+      input.href.includes("#ya_iframe")) ||
     input.origin === "null"
   );
 }
@@ -18,5 +20,8 @@ function shouldSkipIframeBootstrap(input: BootstrapPolicyInput): boolean {
 export function resolveBootstrapMode(
   input: BootstrapPolicyInput,
 ): BootstrapMode {
-  return shouldSkipIframeBootstrap(input) ? "skip" : "lazy";
+  if (shouldSkipIframeBootstrap(input)) {
+    return "skip";
+  }
+  return "lazy";
 }

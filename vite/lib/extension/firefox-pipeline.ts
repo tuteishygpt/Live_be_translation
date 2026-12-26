@@ -83,10 +83,6 @@ const parseList = (raw: string): string[] =>
     .map((entry) => entry.trim())
     .filter(Boolean);
 
-// Error reports are opt-in: `technicalAndInteraction` cannot be required, and
-// the user can toggle it in the install prompt and in about:addons.
-const TECHNICAL_AND_INTERACTION = "technicalAndInteraction";
-
 function getFirefoxDataCollectionPermissions(config: BuildConfig): {
   required: string[];
   optional?: string[];
@@ -97,9 +93,7 @@ function getFirefoxDataCollectionPermissions(config: BuildConfig): {
   } = config;
 
   const required = requiredRaw ? parseList(requiredRaw) : ["none"];
-  const optional = optionalRaw?.trim()
-    ? parseList(optionalRaw)
-    : [TECHNICAL_AND_INTERACTION];
+  const optional = parseList(optionalRaw ?? "");
 
   return {
     required,
@@ -129,16 +123,17 @@ function getFirefoxAndroidSettingsForDataCollectionPermissions(
 
 export function getFirefoxSpecificSettings(config: BuildConfig) {
   const dataCollectionPermissions = getFirefoxDataCollectionPermissions(config);
+  const downloadBase = getReleaseDownloadBase(config.RELEASE_TAG);
 
   return {
     gecko: {
       id: config.FIREFOX_ADDON_ID,
       strict_min_version: config.FIREFOX_STRICT_MIN_VERSION,
       data_collection_permissions: dataCollectionPermissions,
-      ...(config.IS_STORE_BUILD
+      ...(config.IS_STORE_BUILD || !downloadBase
         ? {}
         : {
-            update_url: `${getReleaseDownloadBase(config.REPO_BRANCH)}/${FIREFOX_UPDATES_MANIFEST_FILE}`,
+            update_url: `${downloadBase}/${FIREFOX_UPDATES_MANIFEST_FILE}`,
           }),
     },
     gecko_android:
@@ -155,14 +150,17 @@ export async function writeFirefoxUpdatesManifest({
 }: {
   version: string;
   addonId: string;
-}): Promise<string> {
+}): Promise<string | undefined> {
+  const downloadBase = getReleaseDownloadBase(version);
+  if (!downloadBase) return undefined;
+
   const updatesManifest = {
     addons: {
       [addonId]: {
         updates: [
           {
             version,
-            update_link: `${getReleaseDownloadBase(version)}/${FIREFOX_XPI_FILE}`,
+            update_link: `${downloadBase}/${FIREFOX_XPI_FILE}`,
           },
         ],
       },

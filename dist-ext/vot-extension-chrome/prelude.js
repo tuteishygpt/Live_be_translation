@@ -1,5 +1,7 @@
 // Встановлює прапорець розширення та поліфіли GM_* у MAIN world для роботи в Google Chrome
 globalThis.__VOT_EXT_BG_BRIDGE__ = true;
+// Мовы, для якіх у пашырэнні ёсць лакальны голас
+globalThis.__VOT_LOCAL_TTS_LANGS__ = ["be"];
 if (typeof globalThis.GM_addStyle !== "function") {
   globalThis.GM_addStyle = function(css) {
     const style = document.createElement("style");

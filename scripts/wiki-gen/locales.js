@@ -1,3 +1,4 @@
+
 export default {
   limitations: {
     ru: "Ограничения",
@@ -36,8 +37,8 @@ export default {
     en: "Translation of live broadcasts is not available",
   },
   needBypassCSP: {
-    ru: "Политика безопасности (CSP) сайта может заблокировать звук перевода",
-    en: "The security policy (CSP) of the site can block the sound of the translation",
+    ru: `Для гарантированной работы скрипта необходимо включить настройку "Обход Media CSP" в расширение или удалить CSP другим способом`,
+    en: `To ensure that the script works, you need to enable the "Bypass Media CSP" setting in the extension or delete the CSP in another way`,
   },
   cantTranslatePHPremium: {
     ru: "Недоступен перевод для PH Premium",

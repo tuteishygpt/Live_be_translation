@@ -1,8 +1,8 @@
 const SETTINGS_EVENT_KEYS: Array<keyof SettingsControllerEventMap> = [
-  "click:bugReport",
   "click:resetSettings",
   "change:autoTranslate",
   "change:autoTranslateShorts",
+  "change:recognizeSpeech",
   "change:autoSubtitles",
   "change:showVideoVolume",
   "change:audioBooster",
@@ -11,11 +11,12 @@ const SETTINGS_EVENT_KEYS: Array<keyof SettingsControllerEventMap> = [
   "change:subtitlesSmartLayout",
   "select:responseLanguageSubtitles",
   "select:subtitlesFontFamily",
+  "change:useNewAudioPlayer",
+  "change:onlyBypassMediaCSP",
   "input:subtitlesMaxLength",
   "input:subtitlesFontSize",
   "input:subtitlesBackgroundOpacity",
   "input:autoHideButtonDelay",
-  "select:translationTextService",
   "select:menuLanguage",
 ];
 function createSettingsEvents(): {
@@ -37,17 +38,18 @@ function createSettingsEvents(): {
 }
 
 import { type Accessor, createSignal, type Setter } from "solid-js";
-import type { TranslateTextService } from "#modules/translateText/types.ts";
 import { SettingsDialog } from "../components/Settings/SettingsDialog";
 import {
   type LangOverride,
   localizationProvider,
 } from "../localization/localizationProvider";
 import type { HotkeyActionItem } from "../modules/hotkeys/types";
-import { setLocale } from "../stores/locale";
 import { setSettings } from "../stores/settings";
 import type { Position } from "../types/components/votButton";
-import type { ResponseLanguageSubtitles, StorageData } from "../types/storage";
+import type {
+  ResponseLanguageSubtitles,
+  StorageData,
+} from "../types/storage";
 import type { SubtitleFontFamily, SubtitleFormat } from "../types/subtitles";
 import debug from "../utils/debug";
 import { EventImpl } from "../utils/eventImpl";
@@ -64,10 +66,10 @@ type SettingsControllerProps = {
 };
 
 type SettingsControllerEventMap = {
-  "click:bugReport": [];
   "click:resetSettings": [];
   "change:autoTranslate": [checked: boolean];
   "change:autoTranslateShorts": [checked: boolean];
+  "change:recognizeSpeech": [checked: boolean];
   "change:autoSubtitles": [checked: boolean];
   "change:showVideoVolume": [checked: boolean];
   "change:audioBooster": [checked: boolean];
@@ -76,11 +78,12 @@ type SettingsControllerEventMap = {
   "change:subtitlesSmartLayout": [checked: boolean];
   "select:responseLanguageSubtitles": [item: ResponseLanguageSubtitles];
   "select:subtitlesFontFamily": [item: SubtitleFontFamily];
+  "change:useNewAudioPlayer": [checked: boolean];
+  "change:onlyBypassMediaCSP": [checked: boolean];
   "input:subtitlesMaxLength": [value: number];
   "input:subtitlesFontSize": [value: number];
   "input:subtitlesBackgroundOpacity": [value: number];
   "input:autoHideButtonDelay": [value: number];
-  "select:translationTextService": [item: TranslateTextService];
   "select:menuLanguage": [item: LangOverride];
 };
 
@@ -210,17 +213,6 @@ export class SettingsController {
     });
   }
 
-  createAutoTranslateShortsHandler() {
-    return this.createPersistedSettingHandler({
-      storageKey: "autoTranslateShorts",
-      dispatch: (checked) =>
-        this.events["change:autoTranslateShorts"].dispatch(checked),
-      apply: (value) => {
-        setSettings("autoTranslateShorts", value);
-      },
-    });
-  }
-
   createAutoPauseOnTranslateHandler() {
     return this.createPersistedSettingHandler({
       storageKey: "autoPauseOnTranslate",
@@ -293,7 +285,16 @@ export class SettingsController {
           isAudioContextSupported: this.videoHandler?.isAudioContextSupported,
           isCanDetectMusic: this.videoHandler.site.host === "youtube",
           onAutoTranslateChange: this.createAutoTranslateHandler(),
-          onAutoTranslateShortsChange: this.createAutoTranslateShortsHandler(),
+          onAutoTranslateShortsChange: this.createPersistedSettingHandler({
+            storageKey: "autoTranslateShorts",
+            dispatch: (checked) =>
+              this.events["change:autoTranslateShorts"].dispatch(checked),
+          }),
+          onRecognizeSpeechChange: this.createPersistedSettingHandler({
+            storageKey: "recognizeSpeech",
+            dispatch: (checked) =>
+              this.events["change:recognizeSpeech"].dispatch(checked),
+          }),
           onAutoPauseOnTranslateChange:
             this.createAutoPauseOnTranslateHandler(),
           onAutoSubtitlesChange: this.createPersistedSettingHandler({
@@ -335,10 +336,9 @@ export class SettingsController {
           onTtsLipSyncToleranceInput: this.createBufferedNumericInputHandler({
             storageKey: "ttsLipSyncTolerance",
           }),
-          onTranslationSegmentMinutesInput:
-            this.createBufferedNumericInputHandler({
-              storageKey: "translationSegmentMinutes",
-            }),
+          onTranslationSegmentMinutesInput: this.createBufferedNumericInputHandler({
+            storageKey: "translationSegmentMinutes",
+          }),
           onTtsSlowDownVideoChange: this.createPersistedSettingHandler({
             storageKey: "ttsSlowDownVideo",
           }),
@@ -365,14 +365,6 @@ export class SettingsController {
           }),
           onSendNotifyOnCompleteChange: this.createPersistedSettingHandler({
             storageKey: "sendNotifyOnComplete",
-          }),
-          onTranslationServiceSelect: this.createPersistedSettingHandler({
-            storageKey: "translationService",
-            dispatch: (item) =>
-              this.events["select:translationTextService"].dispatch(item),
-          }),
-          onDetectServiceSelect: this.createPersistedSettingHandler({
-            storageKey: "detectService",
           }),
         },
         hotkeys: {
@@ -445,21 +437,24 @@ export class SettingsController {
             if (!result) {
               return;
             }
-            this.data.localeUpdatedAt = await votStorage.get(
-              "localeUpdatedAt",
-              0,
-            );
-            setLocale("updatedAt", 0);
             this.events["select:menuLanguage"].dispatch(item);
           },
         },
         misc: {
-          onChangeSendErrorReports: this.createPersistedSettingHandler({
-            storageKey: "sendErrorReports",
+          isAudioContextSupported: this.videoHandler?.isAudioContextSupported,
+          needBypassCSP: this.videoHandler.site.needBypassCSP,
+          onChangeNewAudioPlayer: this.createPersistedSettingHandler({
+            storageKey: "newAudioPlayer",
+            dispatch: (checked) =>
+              this.events["change:useNewAudioPlayer"].dispatch(checked),
+          }),
+          onChangeOnlyBypassMediaCSP: this.createPersistedSettingHandler({
+            storageKey: "onlyBypassMediaCSP",
+            dispatch: (checked) =>
+              this.events["change:onlyBypassMediaCSP"].dispatch(checked),
           }),
         },
         footer: {
-          onBugReportClick: () => this.events["click:bugReport"].dispatch(),
           onResetSettingsClick: () =>
             this.events["click:resetSettings"].dispatch(),
         },

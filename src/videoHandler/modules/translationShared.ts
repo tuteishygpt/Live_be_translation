@@ -10,11 +10,12 @@ export type TranslationAudioResult = {
 };
 
 type TranslationRequester = {
-  translateVideo(
+  translateVideoImpl(
     videoData: VideoData,
     requestLang: RequestLang,
     responseLang: ResponseLang,
     signal: AbortSignal,
+    options?: { onTranslationWaiting?: () => void },
   ): Promise<TranslationAudioResult | null>;
 };
 
@@ -25,17 +26,34 @@ export async function requestTranslationAudio(
     requestLang: RequestLang;
     responseLang: ResponseLang;
     signal: AbortSignal;
-    /** Викликається, щойно почалася підготовка озвучки. */
     onTranslationWaiting?: () => void;
   },
 ): Promise<TranslationAudioResult | null> {
-  options.onTranslationWaiting?.();
-  return await requester.translateVideo(
+  let waitingNotified = false;
+  const onTranslationWaiting = options.onTranslationWaiting
+    ? () => {
+        if (waitingNotified) return;
+        waitingNotified = true;
+        options.onTranslationWaiting?.();
+      }
+    : undefined;
+
+  const response = await requester.translateVideoImpl(
     options.videoData,
     options.requestLang,
     options.responseLang,
     options.signal,
+    { onTranslationWaiting },
   );
+
+  if (!response?.url) {
+    return null;
+  }
+
+  return {
+    url: response.url,
+    usedLivelyVoice: Boolean(response.usedLivelyVoice),
+  };
 }
 
 function buildTranslationCacheValue(options: {

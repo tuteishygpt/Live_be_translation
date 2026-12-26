@@ -1,6 +1,5 @@
 import { browser, type Browser } from "wxt/browser";
 import debug from "../../utils/debug";
-
 const DNR_RULE_ID_YOUTUBEI_ORIGIN = 9002;
 const DNR_RULE_ID_GOOGLEVIDEO_HEADERS = 9003;
 const dnrAppliedSignatures = new Map<number, string>();
@@ -19,11 +18,11 @@ const GOOGLEVIDEO_BASE_HEADERS: DnrRequestHeader[] = [
   { header: "x-client-data", operation: "remove" },
 ];
 
-const FORBIDDEN_HEADERS = new Set(["user-agent", "origin", "referer"]);
-
 function normalizeHeaderName(name: string): string {
   return String(name || "").trim();
 }
+
+const FORBIDDEN_HEADERS = new Set(["user-agent", "origin", "referer"]);
 
 function createHeaderRule(
   id: number,

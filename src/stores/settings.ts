@@ -1,14 +1,6 @@
 import type { ResponseLang } from "@vot.js/shared/types/data";
 import { createStore } from "solid-js/store";
 import {
-  DEFAULT_DETECT_SERVICE,
-  DEFAULT_TRANSLATION_SERVICE,
-} from "#modules/translateText/consts.ts";
-import type {
-  DetectService,
-  TranslateTextService,
-} from "#modules/translateText/types.ts";
-import {
   DEFAULT_AUTO_HIDE_DELAY,
   DEFAULT_AUTO_VOLUME,
   DEFAULT_SMART_DUCKING_STRENGTH,
@@ -34,6 +26,7 @@ export type SettingsStore = {
   // translation
   autoTranslate: boolean;
   autoTranslateShorts: boolean;
+  recognizeSpeech: boolean;
   autoPauseOnTranslate: boolean;
   autoSubtitles: boolean;
   dontTranslateLanguages: LanguageSelectKey[];
@@ -55,10 +48,9 @@ export type SettingsStore = {
   syncVolume: boolean;
   downloadWithName: boolean;
   sendNotifyOnComplete: boolean;
-  translationService: TranslateTextService;
-  detectService: DetectService;
   // other
-  sendErrorReports: boolean;
+  newAudioPlayer: boolean;
+  onlyBypassMediaCSP: boolean;
   quickAction1: QuickAction;
   quickAction2: QuickAction;
   autoHideButtonDelay: number;
@@ -80,8 +72,7 @@ export type SettingsStore = {
 };
 
 export function createDefaultSettings(
-  sendErrorReports = typeof VOT_BUILD_VARIANT === "undefined" ||
-    VOT_BUILD_VARIANT !== "firefox",
+  audioContextSupported = false,
 ): SettingsStore {
   return {
     // menu
@@ -91,6 +82,7 @@ export function createDefaultSettings(
     // translation
     autoTranslate: false,
     autoTranslateShorts: false,
+    recognizeSpeech: false,
     autoPauseOnTranslate: false,
     autoSubtitles: false,
     dontTranslateLanguages: [calculatedResLang],
@@ -112,10 +104,9 @@ export function createDefaultSettings(
     syncVolume: false,
     downloadWithName: isSupportGMXhr,
     sendNotifyOnComplete: false,
-    translationService: DEFAULT_TRANSLATION_SERVICE,
-    detectService: DEFAULT_DETECT_SERVICE,
     // other
-    sendErrorReports,
+    newAudioPlayer: audioContextSupported,
+    onlyBypassMediaCSP: audioContextSupported,
     quickAction1: "subtitles",
     quickAction2: "none",
     autoHideButtonDelay: DEFAULT_AUTO_HIDE_DELAY,

@@ -4,7 +4,6 @@ Object.assign(globalThis, {
   DEBUG_MODE: false,
   IS_EXTENSION: false,
   VOT_VERSION: "1.0.0",
-  VOT_AUTHORS: "test",
 });
 
 if (globalThis.localStorage === undefined) {

@@ -7,7 +7,7 @@ import {
   sharedResolveAlias,
   viteCacheDir,
 } from "./paths.ts";
-import { withoutYandex } from "./without-yandex.ts";
+import { stripVendorServicesPlugin } from "./strip-vendor-services.ts";
 
 export interface BaseViteConfigOptions {
   cacheName: string;
@@ -29,7 +29,7 @@ export function createBaseViteConfig({
     publicDir: false,
     cacheDir: viteCacheDir(cacheName),
     appType: "custom",
-    plugins: [withoutYandex(), solidPlugin(solidPluginOptions)],
+    plugins: [stripVendorServicesPlugin(), solidPlugin(solidPluginOptions)],
     resolve: {
       alias: sharedResolveAlias,
       dedupe: ["solid-js", "solid-js/web", "solid-js/store"],

@@ -1,14 +1,9 @@
 {
   "name": "voice-over-translation",
   "version": "1.0.0",
-  "author": "Toil",
   "license": "MIT",
   "description": "Free open-source video voice-over translation & subtitles with Ukrainian (uk) and 29+ languages via WebSpeech API (Google Chrome & Microsoft Edge bidirectional fallback, multi-voice, lip-sync)",
   "type": "module",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/Bunnyx1x456/voice-over-translation.git"
-  },
   "keywords": [
     "cli",
     "vot",
@@ -84,9 +79,14 @@
   },
   "dependencies": {
     "@toil/gm-types": "^1.0.6",
+    "@vot.js/core": "^3.2.2",
     "@vot.js/ext": "^3.2.2",
     "@vot.js/shared": "^3.2.2",
+    "astring": "1.9.0",
     "bowser": "^2.15.0",
+    "chaimu": "^1.1.0",
+    "googlevideo": "^5.0.1",
+    "meriyah": "7.4.0",
     "solid-js": "^1.9.18"
   },
   "engines": {

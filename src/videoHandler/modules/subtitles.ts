@@ -6,12 +6,11 @@ import {
 import { sanitizeTargetLang } from "#utils/localization.ts";
 import logger from "#utils/logger.ts";
 import { localizationProvider } from "../../localization/localizationProvider";
-import { captureException } from "../../modules/telemetry/client";
-import { getTranslationTags } from "../../modules/telemetry/context";
-import { SubtitlesProcessor, sortSubtitles } from "../../subtitles/processor";
+import { SubtitlesProcessor } from "../../subtitles/processor";
 import type {
   ProcessedSubtitles,
   SubtitleDescriptor,
+  VideoDataForSubtitles,
 } from "../../types/subtitles";
 import debug from "../../utils/debug";
 import type { VideoHandler } from "../../VideoHandler";
@@ -22,7 +21,7 @@ import {
   getSubtitleDescriptorAtIndex,
   parseSubtitlesOptionIndex,
   pickBestSubtitlesIndex,
-  VOT_SUBTITLES_SOURCE,
+  TRANSLATED_SUBTITLES_SOURCE,
 } from "./subtitlesShared";
 
 export { resolveSubtitlesLanguage } from "./subtitlesShared";
@@ -104,13 +103,11 @@ function filterAndDedupeSubtitles(
 
   if (!hasTargetTrack && videoId) {
     result.unshift({
-      source: VOT_SUBTITLES_SOURCE,
+      source: TRANSLATED_SUBTITLES_SOURCE,
       format: "json",
       language: safeTarget,
       translatedFromLanguage:
-        sourceLanguage && sourceLanguage !== "auto"
-          ? sourceLanguage
-          : undefined,
+        sourceLanguage && sourceLanguage !== "auto" ? sourceLanguage : undefined,
       url: `${FREE_SUBS_URL_PREFIX}${encodeURIComponent(videoId)}/${encodeURIComponent(sourceLanguage || "auto")}/${encodeURIComponent(safeTarget)}`,
     });
   }
@@ -118,14 +115,37 @@ function filterAndDedupeSubtitles(
   return result;
 }
 
-function getSiteSubtitles(
+function enrichYoutubeSubtitlesForPreference(
   handler: VideoHandler,
   subtitleLanguage: string,
-): readonly SubtitleDescriptor[] {
-  const siteSubtitles = handler.videoData?.subtitles ?? [];
-  return handler.site.host === "youtube"
-    ? [...YoutubeHelper.getSubtitles(subtitleLanguage), ...siteSubtitles]
-    : siteSubtitles;
+): VideoDataForSubtitles {
+  const videoData = handler.videoData;
+  if (!videoData) {
+    throw new Error("Video data is required to load subtitles");
+  }
+
+  if (handler.site.host !== "youtube" || !subtitleLanguage) {
+    return videoData;
+  }
+
+  const preferredYoutubeSubtitles =
+    YoutubeHelper.getSubtitles(subtitleLanguage);
+  if (!preferredYoutubeSubtitles.length) {
+    return videoData;
+  }
+
+  return {
+    ...videoData,
+    subtitles: filterAndDedupeSubtitles(
+      [
+        ...preferredYoutubeSubtitles,
+        ...(Array.isArray(videoData.subtitles) ? videoData.subtitles : []),
+      ],
+      subtitleLanguage,
+      videoData.detectedLanguage,
+      videoData.videoId,
+    ),
+  };
 }
 
 function nextSubtitlesSelectionRequestVersion(handler: VideoHandler): number {
@@ -185,25 +205,23 @@ export async function changeSubtitlesLang(
     return clearSelectedSubtitles(this, overlayView);
   }
 
+  const subtitlesObj: SubtitleDescriptor = { ...descriptor };
   let fetchedSubtitles: ProcessedSubtitles;
 
-  if (descriptor.url.startsWith(FREE_SUBS_URL_PREFIX)) {
+  if (subtitlesObj.url.startsWith(FREE_SUBS_URL_PREFIX)) {
     const resolvedFree = await resolveFreeTranslatedSubtitlesForVideo(
       this,
-      descriptor.translatedFromLanguage ??
+      subtitlesObj.translatedFromLanguage ??
         this.videoData?.detectedLanguage ??
         "auto",
-      descriptor.language,
+      subtitlesObj.language,
     ).catch((error) => {
       logger.warn("Failed to translate subtitles:", error);
       return null;
     });
     fetchedSubtitles = resolvedFree ?? { format: "json", subtitles: [] };
   } else {
-    fetchedSubtitles = await SubtitlesProcessor.fetchSubtitles(descriptor, {
-      dedupeKey: this.videoData?.videoId,
-      tags: getTranslationTags(this),
-    });
+    fetchedSubtitles = await SubtitlesProcessor.fetchSubtitles(subtitlesObj);
   }
 
   if (!isCurrentSubtitlesSelectionRequest(this, requestVersion)) {
@@ -212,8 +230,8 @@ export async function changeSubtitlesLang(
 
   this.activeSubtitles = fetchedSubtitles;
   this.getSubtitlesWidget().setContent(
-    fetchedSubtitles,
-    sanitizeTargetLang(descriptor.language, "uk"),
+    this.activeSubtitles,
+    sanitizeTargetLang(subtitlesObj.language, "uk"),
   );
   translateSubtitlesDuringPlayback(this, fetchedSubtitles);
   overlayViewControls.setShowDownloadSubtitles(true);
@@ -350,26 +368,22 @@ export async function loadSubtitles(this: VideoHandler) {
     subtitleLanguage,
   );
   try {
-    let subtitles = this.cacheManager.getSubtitles(cacheKey);
-    if (!subtitles) {
-      subtitles = filterAndDedupeSubtitles(
-        sortSubtitles(getSiteSubtitles(this, subtitleLanguage)),
+    let cachedSubs = this.cacheManager.getSubtitles(cacheKey);
+    if (!cachedSubs) {
+      cachedSubs = filterAndDedupeSubtitles(
+        SubtitlesProcessor.getSiteSubtitles(
+          enrichYoutubeSubtitlesForPreference(this, subtitleLanguage),
+        ),
         subtitleLanguage,
         this.videoData.detectedLanguage,
         this.videoData.videoId,
       );
-      this.cacheManager.setSubtitles(cacheKey, subtitles);
+      this.cacheManager.setSubtitles(cacheKey, cachedSubs);
     }
-    this.subtitles = subtitles;
+    this.subtitles = cachedSubs;
     this.subtitlesCacheKey = cacheKey;
   } catch (error) {
     logger.error("Failed to load subtitles:", error);
-    captureException(error, {
-      source: "subtitles",
-      operation: "fetchSubtitleList",
-      dedupeKey: this.videoData.videoId,
-      tags: getTranslationTags(this),
-    });
     this.subtitles = filterAndDedupeSubtitles(
       [],
       subtitleLanguage,
