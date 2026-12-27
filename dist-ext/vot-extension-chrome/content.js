@@ -8,7 +8,7 @@
 // @name:ru        Live BE Translation
 // @name:zh        Live BE Translation
 // @namespace      vot
-// @version        1.13.1
+// @version        1.14.0
 // @description    Watch videos with Belarusian voice-over translation and subtitles, or in other languages
 // @description:be Перакладае відэа і агучвае іх па-беларуску, а таксама на іншых мовах
 // @description:de Sieh dir Videos in anderen Sprachen mit Voice-over-Übersetzung und Untertiteln in jedem Browser an

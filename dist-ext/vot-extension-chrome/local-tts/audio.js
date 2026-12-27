@@ -15,13 +15,16 @@ export function trimSilence(samples, sampleRate) {
 }
 
 export const MAX_SPEED = 1.6;
-// Лінейная ацэнка працягласці без цішыні пры speed=1, падабраная на субтытрах.
-const SEC_PER_TOKEN = 0.075;
-const SEC_BASE = 1.2;
+// Лінейная ацэнка працягласці пры speed=1, падабраная на 43 фразах для кожнага голасу.
+const NATURAL_PACE = {
+  male: { baseSec: 0.05, secPerToken: 0.0595 },
+  female: { baseSec: 0.6, secPerToken: 0.0777 },
+};
 
 /** Хуткасць мадэлі, пры якой фраза прыкладна змяшчаецца ў рэпліку. */
-export function pickSpeed(tokenCount, slotMs) {
+export function pickSpeed(tokenCount, slotMs, gender = "male") {
   if (!Number.isFinite(slotMs) || slotMs <= 0) return 1;
-  const naturalSec = SEC_BASE + tokenCount * SEC_PER_TOKEN;
+  const { baseSec, secPerToken } = NATURAL_PACE[gender];
+  const naturalSec = baseSec + tokenCount * secPerToken;
   return Math.min(MAX_SPEED, Math.max(1, naturalSec / (slotMs / 1000)));
 }

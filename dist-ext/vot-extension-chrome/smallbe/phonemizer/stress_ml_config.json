@@ -38,8 +38,5 @@
     "і": 33,
     "ў": 34
   },
-  "vocab_size": 35,
-  "unk_id": 1,
-  "vowels": "аеоуыэюяёі",
-  "weights_sha256": "463ede5c3f43e1a971a80729e2291590128e194bbcbb3d32c5af65c0624f00a1"
+  "vocab_size": 35
 }

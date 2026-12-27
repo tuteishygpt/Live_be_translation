@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { joinWavFiles } from "../src/modules/freePipeline/localTts";
 import {
@@ -7,12 +8,14 @@ import {
 
 const extensionDir = "../dist-ext/vot-extension-chrome/local-tts";
 const { createSynthesisQueue } = await import(`${extensionDir}/queue.js`);
-const { removeCliticStress, replaceLatinWords } = await import(
+const { replaceLatinWords, STRESSED_WORDS } = await import(
   `${extensionDir}/text-prep.js`
 );
 const { MAX_SPEED, pickSpeed, trimSilence } = await import(
   `${extensionDir}/audio.js`
 );
+
+const { createPhonemizer } = await import(`${extensionDir}/phonemizer.js`);
 
 const requestedUrls = vi.hoisted(() => [] as string[]);
 vi.mock("#utils/gm.ts", async (importOriginal) => ({
@@ -110,13 +113,34 @@ describe("Belarusian text preparation", () => {
     expect(replaceLatinWords("Docker")).not.toMatch(/[a-z]/i);
   });
 
-  it("removes stress from function words only", () => {
-    expect(removeCliticStress("на́ кана́л, і́ я́")).toBe("на кана́л, і я́");
+  it("gives the voice model the symbols it was trained on", async () => {
+    const root = new URL(`${extensionDir}/../smallbe/`, import.meta.url);
+    const phonemizer = await createPhonemizer((path: string) =>
+      readFile(new URL(path, root)),
+    );
+    for (const word of STRESSED_WORDS) phonemizer.addWord(word);
+    const { symbols } = JSON.parse(
+      await readFile(new URL("models/model.json", root), "utf8"),
+    );
+    const { ids, stress } = phonemizer.phonemize("Добры дзень!");
+    expect(Array.from(ids, (id) => symbols[Number(id)]).join(" ")).toBe(
+      "<bos> d ɔ b r ɨ <sp> d͡zʲ ɛ nʲ ! <eos>",
+    );
+    expect(Array.from(stress, Number)).toEqual([
+      0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0,
+    ]);
+    expect(phonemizer.stress("Яна пайшла на канал")).toBe(
+      "Яна́ пайшла́ на кана́л",
+    );
+    expect(() => phonemizer.addWord("б\u0301")).toThrow();
   });
 
   it("speeds up only phrases that do not fit", () => {
     expect(pickSpeed(40, 10_000)).toBe(1);
-    expect(pickSpeed(60, 4500)).toBeGreaterThan(1.1);
+    expect(pickSpeed(60, 3000)).toBeGreaterThan(1.1);
+    expect(pickSpeed(60, 3000, "female")).toBeGreaterThan(
+      pickSpeed(60, 3000, "male"),
+    );
     expect(pickSpeed(200, 1000)).toBe(MAX_SPEED);
     expect(pickSpeed(200, 0)).toBe(1);
   });

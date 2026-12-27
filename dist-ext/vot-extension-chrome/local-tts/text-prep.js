@@ -1,18 +1,12 @@
-// Падрыхтоўка перакладзеных субтытраў да BelG2P: лацінка, імёны-амографы, клітыкі.
-import { modelStressOverrides } from "../smallbe/src/model-stress.js";
+// Падрыхтоўка перакладзеных субтытраў да фанемізатара: лацінка і імёны-амографы.
 
-export const stressOverrides = {
-  ...modelStressOverrides,
+/** Націскі, якія маюць перавагу над слоўнікам фанемізатара. */
+export const STRESSED_WORDS = [
   // У слоўніку «Яна» — імя (Я́на), а ў пачатку рэплікі гэта амаль заўсёды займеннік.
-  яна: "яна́",
-  хадзем: "хадзе́м",
-};
-
-const CLITICS = new Set(
-  "а і й ды бо ці як што каб дык не ні бы б жа ж у ў на за па да з са ад аб для без пры праз над пад між хоць".split(
-    " ",
-  ),
-);
+  "яна́",
+  "хадзе́м",
+  "віта́ю",
+];
 
 const KNOWN_NAMES = {
   youtube: "ю́туб",
@@ -94,13 +88,4 @@ export function replaceLatinWords(text) {
         ? word
         : transliterate(word);
     });
-}
-
-const WORD = /[а-яёўі\u02bc\u0301-]+/giu;
-
-export function removeCliticStress(text) {
-  return text.replace(WORD, (word) => {
-    const bare = word.replaceAll("\u0301", "");
-    return CLITICS.has(bare.toLowerCase()) ? bare : word;
-  });
 }

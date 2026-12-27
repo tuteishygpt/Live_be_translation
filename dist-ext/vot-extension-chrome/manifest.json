@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Live BE Translation",
   "description": "Перакладае відэа і агучвае іх па-беларуску мужчынскім або жаночым голасам проста на вашым камп'ютары. Ёсць і іншыя мовы.",
-  "version": "1.13.1",
+  "version": "1.14.0",
   "action": {
     "default_title": "Live BE Translation",
     "default_icon": {
