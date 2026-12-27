@@ -2,7 +2,7 @@
 
 import type { CompatibilityVersion } from "../types/storage.ts";
 
-export const EXT_NAME_FALLBACK = "VOT";
+export const EXT_NAME_FALLBACK = "Live BE Translation";
 
 /**
  * 0% - 100% - default volume of the video with the translation

@@ -14,11 +14,11 @@
   &-button {
     --vot-helper-theme: var(
       --vot-theme-rgb,
-      var(--vot-primary-rgb, 33, 150, 243)
+      var(--vot-primary-rgb, 255, 200, 87)
     );
     @include button.vot-button-base(
       $radius: var(--vot-radius-s),
-      $padding: 0 var(--vot-space-2),
+      $padding: 6px var(--vot-space-3),
       $min-width: 32px,
       $height: fit-content,
       $line-height: 1.5,
@@ -26,9 +26,9 @@
       $font-weight: 400,
       $margin: 0 !important
     );
-    border: solid 1px var(--vot-border-color) !important;
+    border: none !important;
     width: fit-content;
-    background-color: transparent;
+    background-color: var(--vot-field-color);
     @include button.vot-button-layers(rgb(var(--vot-helper-theme)));
     @include button.vot-button-layer-hover(0.04);
     @include button.vot-button-layer-active(0.16);

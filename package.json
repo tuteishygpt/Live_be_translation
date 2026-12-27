@@ -1,13 +1,13 @@
 {
-  "name": "voice-over-translation",
+  "name": "live-be-translation",
   "version": "1.0.0",
   "license": "MIT",
-  "description": "Free open-source video voice-over translation & subtitles with Ukrainian (uk) and 29+ languages via WebSpeech API (Google Chrome & Microsoft Edge bidirectional fallback, multi-voice, lip-sync)",
+  "description": "Belarusian voice-over translation of online videos with a local voice model",
   "type": "module",
   "keywords": [
-    "cli",
-    "vot",
-    "voice-over-translation"
+    "belarusian",
+    "video-translation",
+    "text-to-speech"
   ],
   "imports": {
     "#modules/*": "./src/modules/*",

@@ -161,7 +161,7 @@ function recoverProtobufBody(
 
   if ((body === undefined || body === null) && rawBytes) {
     debug.warn(
-      "[VOT EXT][background][xhr] protobuf body recovered from raw payload",
+      "[Live BE EXT][background][xhr] protobuf body recovered from raw payload",
       {
         xhrSessionId,
         url,
@@ -175,7 +175,7 @@ function recoverProtobufBody(
   if (typeof body === "string") {
     if (looksLikeObjectToStringPayload(body) && rawBytes) {
       debug.warn(
-        "[VOT EXT][background][xhr] recovered protobuf body from object-like string fallback",
+        "[Live BE EXT][background][xhr] recovered protobuf body from object-like string fallback",
         {
           xhrSessionId,
           url,
@@ -190,13 +190,16 @@ function recoverProtobufBody(
     const maybeBase64Bytes = tryDecodeStrictBase64Payload(body);
     const converted = (maybeBase64Bytes ??
       latin1StringToBytes(body)) as unknown as BodyInit;
-    debug.log("[VOT EXT][background][xhr] protobuf string converted to bytes", {
-      xhrSessionId,
-      url,
-      method,
-      strategy: maybeBase64Bytes ? "base64" : "latin1",
-      convertedBody: summarizeBodyForDebug(converted),
-    });
+    debug.log(
+      "[Live BE EXT][background][xhr] protobuf string converted to bytes",
+      {
+        xhrSessionId,
+        url,
+        method,
+        strategy: maybeBase64Bytes ? "base64" : "latin1",
+        convertedBody: summarizeBodyForDebug(converted),
+      },
+    );
     return converted;
   }
 
@@ -310,7 +313,7 @@ export function registerXhrPortListener(): void {
     typedPort.onDisconnect.addListener(() => {
       disconnected = true;
       cleanup();
-      debug.warn("[VOT EXT][background][xhr] port disconnected", {
+      debug.warn("[Live BE EXT][background][xhr] port disconnected", {
         xhrSessionId,
         // Consumed only to avoid "Unchecked runtime.lastError" noise.
         lastError: browser.runtime.lastError?.message ?? null,
@@ -328,7 +331,7 @@ export function registerXhrPortListener(): void {
 
     const handleAbortMessage = () => {
       abortedByUser = true;
-      debug.warn("[VOT EXT][background][xhr] abort requested", {
+      debug.warn("[Live BE EXT][background][xhr] abort requested", {
         xhrSessionId,
       });
       requestAbort();
@@ -357,7 +360,7 @@ export function registerXhrPortListener(): void {
       const isProtobuf = isProtobufContentType(contentType);
       let body = decodeSerializedBody(details.data);
 
-      debug.log("[VOT EXT][background][xhr] body decoded", {
+      debug.log("[Live BE EXT][background][xhr] body decoded", {
         xhrSessionId,
         url,
         method,
@@ -381,7 +384,7 @@ export function registerXhrPortListener(): void {
       res: Response;
     }) => {
       const { url, method, responseType, res } = params;
-      debug.log("[VOT EXT][background][xhr] fetch response received", {
+      debug.log("[Live BE EXT][background][xhr] fetch response received", {
         xhrSessionId,
         url: res.url || url,
         method,
@@ -411,7 +414,7 @@ export function registerXhrPortListener(): void {
       );
 
       cleanup();
-      debug.log("[VOT EXT][background][xhr] terminal", {
+      debug.log("[Live BE EXT][background][xhr] terminal", {
         xhrSessionId,
         state: "terminal",
         kind: "load",
@@ -457,7 +460,7 @@ export function registerXhrPortListener(): void {
           kind === "timeout" ? "Timeout" : "Aborted",
         );
         safePostMessage({ type: kind, state: "terminal", error: errorObj });
-        debug.warn("[VOT EXT][background][xhr] terminal", {
+        debug.warn("[Live BE EXT][background][xhr] terminal", {
           xhrSessionId,
           state: "terminal",
           kind,
@@ -470,7 +473,7 @@ export function registerXhrPortListener(): void {
 
       const errorObj = createTerminalXhrError(url, toErrorMessage(err));
       safePostMessage({ type: "error", state: "terminal", error: errorObj });
-      debug.error("[VOT EXT][background][xhr] terminal", {
+      debug.error("[Live BE EXT][background][xhr] terminal", {
         xhrSessionId,
         state: "terminal",
         kind: "error",
@@ -494,7 +497,7 @@ export function registerXhrPortListener(): void {
         splitRequestHeaders(details);
       const timeout = Number(details.timeout || 0);
       const responseType = String(details.responseType || "text").toLowerCase();
-      debug.log("[VOT EXT][background][xhr] start", {
+      debug.log("[Live BE EXT][background][xhr] start", {
         xhrSessionId,
         state: "in_flight",
         url,
@@ -544,13 +547,13 @@ export function registerXhrPortListener(): void {
           await ensureDnrOriginStripRuleForYoutubei(url, forbiddenHeaders);
         } catch (e) {
           logger.warn(
-            "[VOT Extension] Failed to apply DNR header rules; requests may break:",
+            "[Live BE Extension] Failed to apply DNR header rules; requests may break:",
             e,
           );
         }
 
         const body = normalizeRequestBody(details, method, allHeaders, url);
-        debug.log("[VOT EXT][background][xhr] fetch dispatch", {
+        debug.log("[Live BE EXT][background][xhr] fetch dispatch", {
           xhrSessionId,
           url,
           method,
@@ -586,7 +589,7 @@ export function registerXhrPortListener(): void {
       if (msg.type !== "start") return;
       // Port listeners ignore returned promises, so surface failures explicitly.
       handleStartMessage(msg).catch((error) => {
-        console.error("[VOT EXT][background][xhr] start failed", error);
+        console.error("[Live BE EXT][background][xhr] start failed", error);
       });
     });
   });

@@ -124,7 +124,7 @@ export function registerBackgroundNotifications(): void {
           sendBridgeResponse(sendResponse, { ok: true });
         } catch (error) {
           debug.error(
-            "[VOT EXT][background] Failed to create notification",
+            "[Live BE EXT][background] Failed to create notification",
             error,
           );
           sendBridgeResponse(sendResponse, {

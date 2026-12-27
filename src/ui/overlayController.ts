@@ -192,7 +192,7 @@ export class OverlayController {
 
   initUI() {
     if (this.isInitialized()) {
-      throw new Error("[VOT] OverlayController is already initialized");
+      throw new Error("[Live BE] OverlayController is already initialized");
     }
 
     this.initialized = true;

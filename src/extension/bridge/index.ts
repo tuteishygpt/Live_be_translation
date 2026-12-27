@@ -101,12 +101,15 @@ function handleBridgeMessageError(
       return;
     default:
       if (contextLost) {
-        debug.log("[VOT EXT][bridge] dropped message: context invalidated", {
-          type: data.type,
-        });
+        debug.log(
+          "[Live BE EXT][bridge] dropped message: context invalidated",
+          {
+            type: data.type,
+          },
+        );
         return;
       }
-      logger.error("[VOT Extension] bridge error", err);
+      logger.error("[Live BE Extension] bridge error", err);
   }
 }
 
@@ -137,7 +140,10 @@ async function handlePageMessage(
           details: data.details,
         }).catch((error: unknown) => {
           if (lifecycle.retireIfContextLost(error)) return;
-          debug.warn("[VOT EXT][bridge] notification dispatch failed", error);
+          debug.warn(
+            "[Live BE EXT][bridge] notification dispatch failed",
+            error,
+          );
         });
         return;
       }
@@ -159,26 +165,28 @@ async function handlePageMessage(
 function bootstrapExtensionBridge(): void {
   const previous = getLiveBridgeInstance();
   if (previous) {
-    debug.log("[VOT EXT][bridge] already initialized", {
+    debug.log("[Live BE EXT][bridge] already initialized", {
       instanceId: previous.instanceId,
     });
     return;
   }
 
   if (!browser?.runtime || !browser.storage?.local) {
-    logger.warn("[VOT Extension] bridge: missing WebExtension APIs");
+    logger.warn("[Live BE Extension] bridge: missing WebExtension APIs");
     return;
   }
 
   if (!isExtensionContextValid()) {
-    debug.warn("[VOT EXT][bridge] extension context invalidated, not booting");
+    debug.warn(
+      "[Live BE EXT][bridge] extension context invalidated, not booting",
+    );
     return;
   }
 
   const lifecycle = createBridgeLifecycle();
   (globalThis as Record<string, unknown>)[BRIDGE_INSTANCE_KEY] = lifecycle;
   lifecycle.onRetire((reason) => {
-    debug.log("[VOT EXT][bridge] retired", {
+    debug.log("[Live BE EXT][bridge] retired", {
       instanceId: lifecycle.instanceId,
       reason,
     });

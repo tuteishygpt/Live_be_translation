@@ -156,7 +156,7 @@ export function mountSolidSubtitlesOverlay(
   );
   if (!overlay) {
     dispose();
-    throw new Error("[VOT] Subtitles overlay failed to mount");
+    throw new Error("[Live BE] Subtitles overlay failed to mount");
   }
   return { host, overlay, dispose };
 }

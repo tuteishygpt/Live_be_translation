@@ -20,8 +20,8 @@
   inset-inline-end: 0;
   inset-block-start: 0;
   inset-block-end: 0;
-  border: 1px solid var(--vot-border-color);
-  border-radius: var(--vot-radius-l);
+  border: none;
+  border-radius: 28px;
   margin: auto !important;
   padding: 0 !important;
   background-color: var(--vot-helper-surface);
@@ -60,7 +60,7 @@
   }
 
   &-backdrop {
-    background-color: rgba(0, 0, 0, 0.6);
+    background-color: rgba(5, 18, 17, 0.72);
     position: fixed;
     top: 0;
     right: 0;
@@ -89,8 +89,8 @@
     }
 
     & > .vot-icon-button {
-      margin-inline-end: var(--vot-space-1) !important;
-      margin-top: var(--vot-space-1) !important;
+      margin-inline-end: var(--vot-space-4) !important;
+      margin-top: var(--vot-space-4) !important;
     }
   }
 
@@ -105,10 +105,10 @@
 
   &-title {
     flex: 1;
-    font-size: calc(15 / 13 * 100%);
-    font-weight: bold !important;
-    line-height: 1;
-    padding: var(--vot-space-5) var(--vot-space-5) var(--vot-space-4) !important;
+    font-size: 24px;
+    font-weight: 700 !important;
+    line-height: 1.1;
+    padding: var(--vot-space-6) var(--vot-space-6) var(--vot-space-4) !important;
   }
 
   &-body-container {
@@ -134,7 +134,6 @@
     flex-wrap: wrap;
     gap: var(--vot-space-2);
     padding: var(--vot-space-4) !important;
-
   }
 }
 

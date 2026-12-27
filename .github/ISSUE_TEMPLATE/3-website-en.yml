@@ -8,7 +8,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for submitting a website. It helps make voice-over-translation better.
+        Thank you for submitting a website. It helps make Live BE Translation better.
 
         Please note that we **don't support** websites where access to videos is provided exclusively on a paid basis.
   - type: textarea

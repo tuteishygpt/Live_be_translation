@@ -74,7 +74,7 @@ export class UIManager {
 
   initUI() {
     if (this.isInitialized()) {
-      throw new Error("[VOT] UIManager is already initialized");
+      throw new Error("[Live BE] UIManager is already initialized");
     }
 
     this.initialized = true;
@@ -166,7 +166,7 @@ export class UIManager {
 
   initUIEvents() {
     if (!this.isInitialized()) {
-      throw new Error("[VOT] UIManager isn't initialized");
+      throw new Error("[Live BE] UIManager isn't initialized");
     }
 
     this.bindOverlayViewEvents();
@@ -620,7 +620,7 @@ export class UIManager {
 
   async reloadMenu() {
     if (!this.votOverlayView?.isInitialized()) {
-      throw new Error("[VOT] OverlayController isn't initialized");
+      throw new Error("[Live BE] OverlayController isn't initialized");
     }
 
     const prevButtonOpacity =
@@ -674,7 +674,7 @@ export class UIManager {
 
   async handleTranslationBtnClick() {
     if (!this.votOverlayView?.isInitialized()) {
-      throw new Error("[VOT] OverlayController isn't initialized");
+      throw new Error("[Live BE] OverlayController isn't initialized");
     }
 
     await handleTranslationButtonCommand({
@@ -694,7 +694,7 @@ export class UIManager {
 
   transformBtn(status: Status, text: string) {
     if (!this.votOverlayView?.isInitialized()) {
-      throw new Error("[VOT] OverlayController isn't initialized");
+      throw new Error("[Live BE] OverlayController isn't initialized");
     }
 
     this.votOverlayView.overlayViewControls?.setStatus(status);

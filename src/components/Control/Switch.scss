@@ -1,10 +1,10 @@
 @use "../mixins" as shared;
 
 .vot-switch {
-  --vot-switch-outline: rgba(var(--vot-onsurface-rgb, 0, 0, 0), 0.6);
-  --vot-switch-primary: rgb(var(--vot-primary-rgb, 33, 150, 243));
-  --vot-switch-onprimary: rgb(var(--vot-onprimary-rgb, 32, 33, 36));
-  --vot-switch-track: rgba(var(--vot-onsurface-rgb, 0, 0, 0), 0.12);
+  --vot-switch-handle: rgb(var(--vot-onsurface-rgb, 241, 245, 235));
+  --vot-switch-primary: rgb(var(--vot-primary-rgb, 255, 200, 87));
+  --vot-switch-onprimary: rgb(var(--vot-onprimary-rgb, 16, 40, 38));
+  --vot-switch-track: rgba(var(--vot-onsurface-rgb, 0, 0, 0), 0.18);
 
   --vot-switch-duration: var(--vot-duration-medium, 200ms);
   --vot-switch-label-offset: 24px;
@@ -50,29 +50,29 @@
       outline: 2px solid
         var(
           --vot-focus-ring-color,
-          rgba(var(--vot-primary-rgb, 33, 150, 243), 0.9)
+          rgba(var(--vot-primary-rgb, 255, 200, 87), 0.9)
         );
       outline-offset: 2px;
     }
 
     &:hover:not(:disabled) ~ .vot-switch-track .vot-switch-handle {
-      box-shadow: 0 0 0 12px rgba(var(--vot-onsurface-rgb, 0, 0, 0), 0.08);
+      box-shadow: 0 0 0 6px rgba(var(--vot-onsurface-rgb, 0, 0, 0), 0.08);
     }
 
     &:active:not(:disabled) ~ .vot-switch-track .vot-switch-handle {
-      box-shadow: 0 0 0 12px rgba(var(--vot-onsurface-rgb, 0, 0, 0), 0.12);
+      box-shadow: 0 0 0 6px rgba(var(--vot-onsurface-rgb, 0, 0, 0), 0.12);
     }
 
     &:hover:not(:disabled)
       ~ .vot-switch-track[data-checked="true"]
       .vot-switch-handle {
-      box-shadow: 0 0 0 8px rgba(var(--vot-primary-rgb, 33, 150, 243), 0.08);
+      box-shadow: 0 0 0 6px rgba(var(--vot-primary-rgb, 255, 200, 87), 0.08);
     }
 
     &:active:not(:disabled)
       ~ .vot-switch-track[data-checked="true"]
       .vot-switch-handle {
-      box-shadow: 0 0 0 8px rgba(var(--vot-primary-rgb, 33, 150, 243), 0.12);
+      box-shadow: 0 0 0 6px rgba(var(--vot-primary-rgb, 255, 200, 87), 0.12);
     }
 
     &:disabled {
@@ -81,7 +81,6 @@
 
     &:disabled ~ .vot-switch-track {
       background: rgba(var(--vot-onsurface-rgb, 0, 0, 0), 0.12);
-      border-color: rgba(var(--vot-onsurface-rgb, 0, 0, 0), 0.12);
 
       .vot-switch-handle {
         background: rgba(var(--vot-onsurface-rgb, 0, 0, 0), 0.38);
@@ -90,7 +89,7 @@
 
     &:disabled ~ .vot-switch-track[data-checked="true"] {
       .vot-switch-handle {
-        background: rgb(var(--vot-surface-rgb, 32, 33, 36));
+        background: rgb(var(--vot-surface-rgb, 16, 40, 38));
       }
     }
   }
@@ -105,7 +104,7 @@
   &-heading {
     font-size: 16px;
     font-weight: 400;
-    letter-spacing: 0.5px;
+    letter-spacing: 0;
     line-height: 24px;
   }
 
@@ -113,7 +112,7 @@
     color: rgba(var(--vot-onsurface-rgb, 0, 0, 0), 0.68);
     font-size: 14px;
     font-weight: 400;
-    letter-spacing: 0.25px;
+    letter-spacing: 0;
     line-height: 20px;
   }
 
@@ -125,45 +124,41 @@
   &-track {
     align-items: center;
     background: var(--vot-switch-track);
-    border: 2px solid var(--vot-switch-outline);
-    border-radius: 16px;
+    border-radius: 13px;
     box-sizing: border-box;
     display: flex;
     flex: 0 0 auto;
-    height: 32px;
+    height: 26px;
     pointer-events: none;
     position: relative;
     transition-duration: var(--vot-switch-duration);
-    transition-property: background-color, border-color;
+    transition-property: background-color;
     transition-timing-function: var(--vot-easing-standard);
-    width: 52px;
+    width: 46px;
 
     &[data-checked="true"] {
       background: var(--vot-switch-primary);
-      border-color: var(--vot-switch-primary);
 
       .vot-switch-handle {
         background: var(--vot-switch-onprimary);
-        height: 24px;
-        transform: translate(16px, -50%);
-        width: 24px;
+        transform: translate(20px, -50%);
       }
     }
   }
 
   &-handle {
-    background: var(--vot-switch-outline);
+    background: var(--vot-switch-handle);
     border-radius: 50%;
     box-shadow: 0 0 0 0 transparent;
-    height: 16px;
-    inset-inline-start: 6px;
+    height: 20px;
+    inset-inline-start: 3px;
     position: absolute;
     top: 50%;
     transform: translate(0, -50%);
     transition-duration: var(--vot-switch-duration);
-    transition-property: background-color, box-shadow, height, transform, width;
+    transition-property: background-color, box-shadow, transform;
     transition-timing-function: var(--vot-easing-standard);
-    width: 16px;
+    width: 20px;
   }
 
   @media (prefers-reduced-motion: reduce) {

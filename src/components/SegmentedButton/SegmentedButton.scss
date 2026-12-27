@@ -14,19 +14,21 @@
 
   display: flex;
   align-items: center;
-  height: 36px;
+  height: 44px;
   max-width: 100%;
+  padding: 0 var(--vot-space-1) !important;
 
   background: rgb(var(--vot-surface-rgb, 255, 255, 255));
   color: var(--vot-helper-theme);
   fill: var(--vot-helper-theme);
-  border: 1px solid var(--vot-border-color) !important;
-  border-radius: var(--vot-radius-s) !important;
+  border: none !important;
+  border-radius: 22px !important;
   box-shadow: var(--vot-shadow-1) !important;
 
   &[data-direction="column"] {
     flex-direction: column;
     height: fit-content;
+    padding: var(--vot-space-1) 0 !important;
 
     & .vot-segment,
     & .vot-segment-only-icon {
@@ -40,11 +42,11 @@
   }
 
   &[data-status="error"] .vot-translate-button {
-    color: rgb(var(--vot-error-rgb, 242, 139, 130));
+    color: rgb(var(--vot-error-rgb, 255, 146, 122));
   }
 
   &[data-status="success"] .vot-translate-button {
-    color: rgb(var(--vot-primary-rgb, 33, 150, 243));
+    color: rgb(var(--vot-primary-rgb, 255, 200, 87));
   }
 
   & .vot-segment {
@@ -92,6 +94,11 @@
       font-size: 24px;
     }
 
+    & > .vot-logo {
+      flex: 0 0 auto;
+      font-size: 32px;
+    }
+
     & > svg,
     &-label,
     .vot-dropdown-arrow {
@@ -104,7 +111,7 @@
       min-width: 36px;
       padding: 0 !important;
       &[data-active="true"] {
-        color: rgb(var(--vot-primary-rgb, 33, 150, 243));
+        color: rgb(var(--vot-primary-rgb, 255, 200, 87));
       }
     }
 
@@ -115,8 +122,8 @@
       text-overflow: ellipsis;
       white-space: nowrap;
       color: inherit;
-      font-weight: 400 !important;
-      line-height: 1;
+      font-weight: 600 !important;
+      line-height: 1.2;
     }
   }
 
@@ -128,14 +135,12 @@
     align-items: center;
     width: 30px;
     min-width: 30px;
-    height: 100%;
-    margin-inline-end: -4px !important;
-    margin-top: 2px !important;
+    height: 30px;
     color: inherit;
     fill: inherit;
     opacity: 0.95;
     cursor: default;
-    border-radius: var(--vot-radius-s) !important;
+    border-radius: 50% !important;
     outline: none;
     -webkit-tap-highlight-color: transparent;
 
@@ -170,7 +175,7 @@
 
   .vot-separator {
     width: 1px;
-    height: 50%;
-    background: rgba(var(--vot-helper-theme-rgb), 0.1);
+    height: 20px;
+    background: rgba(var(--vot-helper-theme-rgb), 0.18);
   }
 }

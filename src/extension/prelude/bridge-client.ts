@@ -53,7 +53,7 @@ function handleBridgeReady(instanceId: string | null): void {
   if (instanceId && deadInstances.has(instanceId)) return; // late READY of a dead bridge
   state = "ready";
   currentInstanceId = instanceId;
-  debug.log("[VOT EXT][prelude] bridge ready", { instanceId });
+  debug.log("[Live BE EXT][prelude] bridge ready", { instanceId });
   notifyStateListeners();
 }
 
@@ -69,7 +69,7 @@ function handleBridgeDown(instanceId: string | null): void {
     return;
   }
   state = "down";
-  debug.warn("[VOT EXT][prelude] bridge down", { instanceId });
+  debug.warn("[Live BE EXT][prelude] bridge down", { instanceId });
   notifyStateListeners();
 }
 

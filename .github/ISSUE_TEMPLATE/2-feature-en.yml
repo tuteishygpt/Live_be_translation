@@ -6,7 +6,7 @@ labels:
 body:
   - type: markdown
     attributes:
-      value: Thank you for submitting an idea. It helps make voice-over-translation better.
+      value: Thank you for submitting an idea. It helps make Live BE Translation better.
   - type: textarea
     id: description
     attributes:

@@ -1,4 +1,4 @@
-import { copyFile, readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { build } from "vite";
 
@@ -10,7 +10,11 @@ const source = await readFile(bundle, "utf8");
 if (!source.includes("__VOT_EXT_BG_BRIDGE__")) {
   throw new Error(`${bundle} does not look like a build of this fork`);
 }
-await copyFile(bundle, path.join(extensionDir, "content.js"));
+const code = source
+  .replace(/^[ \t]*\/\/(?:#region)? ?\S*node_modules\/.*\n/gm, "")
+  .replaceAll("[vot.js v", "[Live BE v");
+await writeFile(bundle, code);
+await writeFile(path.join(extensionDir, "content.js"), code);
 await build({
   root,
   configFile: false,

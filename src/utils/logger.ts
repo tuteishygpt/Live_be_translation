@@ -1,8 +1,8 @@
 const LOG_COLORS = {
-  info: "#8bb4f5",
-  error: "#f28b82",
-  warn: "#f6c177",
-  log: "#a6adc8",
+  info: "#ffc857",
+  error: "#ff927a",
+  warn: "#ffb070",
+  log: "#a9c4bb",
 };
 
 const logImpl = (
@@ -10,7 +10,7 @@ const logImpl = (
   ...text: unknown[]
 ) => {
   console[type](
-    "%cVOT",
+    "%cLive BE",
     `background: ${LOG_COLORS[type]}; color: #000; padding: 0 4px;border-radius: 4px;font-weight: bold;`,
     ...text,
   );

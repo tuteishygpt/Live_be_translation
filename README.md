@@ -1,57 +1,45 @@
-# [VOT] — Voice Over Translation (UA Free WebSpeech Edition)
+<p align="center"><img src="./img/logo.png" width="128" alt="Live BE Translation"></p>
 
-Українська версія: [README-UK.md](./README-UK.md).
+# Live BE Translation
 
-A free, non-commercial extension and userscript that automatically translates and voices over online videos and their subtitles, with full support for **Ukrainian (`uk`)** and **29+ other languages** in **Google Chrome** and **Microsoft Edge**.
+[English](./README-EN.md)
 
-## Video: installation and live translation
+Пашырэнне для браўзера, якое перакладае відэа і агучвае іх па-беларуску. Голас стварае лакальная мадэль проста на вашым камп'ютары.
 
-[![Watch the video: installing the extension and translating a 24-hour CS50 course (1:51)](./img/promo/install-and-demo.jpg)](https://youtu.be/Fy01HbfZBH8)
+## Што яно ўмее
 
-▶ **[Watch on YouTube (1:51, sound starts at 0:55)](https://youtu.be/Fy01HbfZBH8)**: downloading the ZIP, loading it into Chrome, then translating the 24-hour Harvard CS50 course into Ukrainian, starting from the middle of the video.
+- Агучвае відэа па-беларуску мужчынскім або жаночым голасам і падладжвае хуткасць, каб фраза змяшчалася ў свой час.
+- Спачатку бярэ ўжо гатовыя субцітры з відэа, у тым ліку аўтаматычныя з YouTube.
+- Калі субцітраў няма, распазнае гаворку сродкамі браўзера (версія 135 або навейшая).
+- Паказвае перакладзеныя субцітры і прыглушае арыгінальны гук падчас агучкі.
+- Асобна ўключаецца аўтаматычны пераклад YouTube Shorts.
+- Перакладае і на іншыя мовы, для іх выкарыстоўваюцца анлайн-галасы.
 
-## Key features
+## Усталяванне
 
-1. **Full support for Ukrainian (`uk`) as the main target language**:
-   - Translates and voices over videos from any language into Ukrainian and 29+ more languages (`uk`, `en`, `pl`, `de`, `fr`, `es`, `it`, `pt`, `cs`, `sk`, `bg`, `ro`, `hu`, `nl`, `sv`, `da`, `fi`, `no`, `el`, `tr`, `zh`, `ja`, `ko`, `ar`, `kk`, `hi`, `id`, `vi`, `th`, `he`).
-   - `ru` has been completely removed from the target languages for translation, voice-over and translated subtitles. It remains only as a source language, so that videos in it can be translated into Ukrainian or other languages.
-2. **Full compatibility with Google Chrome and Microsoft Edge (MV3 extension + userscript)**:
-   - **Microsoft Edge** uses the built-in neural voices `uk-UA-OstapNeural` (male) and `uk-UA-PolinaNeural` (female).
-   - **Google Chrome** uses a background service worker (`background.js` + `declarativeNetRequest`) with parallel speech synthesis through the official Google Translate RPC `batchexecute` (`jQ1olc`), `translate_tts` and Edge `api.msedgeservices.com`, synchronous `AudioContext` unlocking on click, cue queue protection (`cueBusy`) and `data:audio/mpeg;base64` playback as a fallback.
-3. **Multi-voice dubbing (diarization)**:
-   - Lines in a dialogue are automatically assigned to different speakers, alternating male and female voices and timbres.
-4. **Smooth timecode synchronisation (lip-sync `1.0x–1.25x`) and smart ducking**:
-   - Every phrase is spoken exactly when it appears in the video, at a natural pace (`1.0x–1.25x`) and without artificial rushing, while the original audio track is automatically turned down during the voice-over.
-5. **A 100% free translation pipeline with no paid API keys**:
-   - Subtitles and interface phrases are translated through the free client services of Microsoft Edge Translator and Google GTX.
-   - Videos without subtitles: speech is recognized by the browser itself (version 135 or newer). Chrome sends the sound of such videos to Google and Edge sends it to Microsoft, so recognition is on by default in Chrome only. The switch is in the settings.
-   - Whether a man or a woman speaks is detected on the device, and a matching voice is chosen.
-   - Automatic translation of YouTube Shorts has a switch of its own.
+1. Націсніце **Code → Download ZIP** і распакуйце архіў.
+2. Адкрыйце `chrome://extensions` і ўключыце **Рэжым распрацоўшчыка**.
+3. Націсніце **Загрузіць распакаванае** і выберыце папку `dist-ext/vot-extension-chrome`.
 
-## Installation
+Не выдаляйце гэтую папку: браўзер бярэ пашырэнне з яе.
 
-### Option 1: Browser extension (MV3 for Google Chrome and MS Edge, recommended)
-1. On this page, click **Code → Download ZIP** and unpack the archive.
-2. Open `chrome://extensions` (or `edge://extensions`) in your browser.
-3. Turn on **Developer mode**.
-4. Click **Load unpacked** and select the `dist-ext/vot-extension-chrome` folder from the unpacked archive.
+## Што адпраўляецца ў інтэрнэт
 
-Keep the unpacked folder: the browser loads the extension from it.
+- Тэкст субцітраў ідзе ў Google або Microsoft дзеля перакладу.
+- Калі ў відэа няма субцітраў, Chrome адпраўляе яго гук у Google для распазнавання. Гэта можна выключыць у наладах. У Edge гук ішоў бы ў Microsoft, таму там распазнаванне спачатку выключана.
+- Беларуская агучка працуе без інтэрнэту. Для іншых моў тэкст ідзе ў анлайн-сэрвіс агучкі.
 
-### Option 2: Userscript (Tampermonkey / Violentmonkey)
-1. Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/).
-2. Open or import the file `dist/vot.user.js`.
+## Зборка
 
-### Building from source
-
-You need [Bun](https://bun.sh) 1.5 or newer.
+Патрэбны [Bun](https://bun.sh) 1.5 або навейшы.
 
 ```bash
 bun install
 bun run build:free
 ```
 
-The ready-to-use extension appears in `dist-ext/vot-extension-chrome`. Do not edit `content.js` there by hand: every build overwrites it.
+Гатовае пашырэнне з'явіцца ў `dist-ext/vot-extension-chrome`.
 
-## License
-MIT License (for free non-commercial use only).
+## Ліцэнзія
+
+MIT, гл. [LICENSE](./LICENSE). Умовы для галасавой мадэлі: [smallbe/LICENSE](./dist-ext/vot-extension-chrome/smallbe/LICENSE) і [smallbe/NOTICE](./dist-ext/vot-extension-chrome/smallbe/NOTICE).

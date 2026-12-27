@@ -24,11 +24,11 @@
     max-width: 120px;
     display: flex;
     align-items: center;
-    padding: 0.5em;
-    border-radius: 0.75em;
-    border: 1px solid var(--vot-border-color);
+    padding: 0.5em 0.5em 0.5em 0.75em;
+    border-radius: var(--vot-radius-s);
+    background: var(--vot-field-color);
     color: rgba(var(--vot-onsurface-rgb), 0.87);
-    transition: border-color var(--vot-duration-medium)
+    transition: background-color var(--vot-duration-medium)
       var(--vot-easing-standard);
 
     &__title {
@@ -56,7 +56,7 @@
     }
 
     &:not([aria-disabled="true"]):hover {
-      border-color: var(--vot-border-color-hover);
+      background: var(--vot-field-color-hover);
     }
 
     &[aria-expanded="true"] .vot-select-outer__arrow {
@@ -65,7 +65,7 @@
   }
 
   &-inner {
-    --vot-select-inner-primary-rgb: var(--vot-primary-rgb, 33, 150, 243);
+    --vot-select-inner-primary-rgb: var(--vot-primary-rgb, 255, 200, 87);
 
     position: fixed;
     z-index: 2147483647;
@@ -74,8 +74,9 @@
     flex-direction: column;
     font-size: 16px;
     padding: 0.5em;
-    border-radius: 0.75em;
-    background: rgb(var(--vot-secondary-rgb, 43, 44, 48));
+    border-radius: var(--vot-radius-m);
+    box-shadow: var(--vot-shadow-2);
+    background: rgb(var(--vot-secondary-rgb, 30, 62, 58));
     color: rgba(var(--vot-onsurface-rgb), 0.87);
     max-width: min(300px, 100%);
     max-height: min(85vh, 350px, var(--vot-floating-available-height, 100vh));
@@ -114,7 +115,7 @@
     &__option {
       cursor: pointer;
       padding: 0.5em 0.75em;
-      border-radius: 0.5em;
+      border-radius: var(--vot-radius-s);
       transition: background var(--vot-duration-medium)
         var(--vot-easing-standard);
 

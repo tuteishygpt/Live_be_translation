@@ -179,7 +179,7 @@ class VOTStorage {
     this.support = support;
 
     debug.log(
-      `[VOT Storage] GM Promises: ${support.promiseGet} | GM legacy: ${support.legacyGet}`,
+      `[Live BE Storage] GM Promises: ${support.promiseGet} | GM legacy: ${support.legacyGet}`,
     );
 
     return support;

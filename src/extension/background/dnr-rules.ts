@@ -119,7 +119,7 @@ async function ensureDnrHeaderStripRule(
   const signature = signatureFromDnrRequestHeaders(requestHeaders);
   const rule = createHeaderRule(ruleId, requestHeaders, urlFilter);
 
-  debug.log("[VOT EXT][background][dnr] applying rule", {
+  debug.log("[Live BE EXT][background][dnr] applying rule", {
     ruleId,
     urlFilter,
     headerOps: requestHeaders.map((h) => `${h.operation}:${h.header}`),
@@ -127,7 +127,7 @@ async function ensureDnrHeaderStripRule(
   });
 
   const isNew = await queueDnrSessionRuleUpdate(ruleId, signature, rule);
-  debug.log("[VOT EXT][background][dnr] rule applied", { ruleId, isNew });
+  debug.log("[Live BE EXT][background][dnr] rule applied", { ruleId, isNew });
   return isNew;
 }
 
@@ -214,8 +214,8 @@ export async function preseedDnrRules(): Promise<void> {
   );
   try {
     await update;
-    debug.log("[VOT EXT][background] DNR rules pre-seeded");
+    debug.log("[Live BE EXT][background] DNR rules pre-seeded");
   } catch (e) {
-    debug.warn("[VOT EXT][background] Failed to pre-seed DNR rules:", e);
+    debug.warn("[Live BE EXT][background] Failed to pre-seed DNR rules:", e);
   }
 }

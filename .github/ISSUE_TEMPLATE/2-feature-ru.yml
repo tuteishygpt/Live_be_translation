@@ -6,7 +6,7 @@ labels:
 body:
   - type: markdown
     attributes:
-      value: Спасибо за предложение идеи. Это помогает делать voice-over-translation лучше.
+      value: Спасибо за предложение идеи. Это помогает делать Live BE Translation лучше.
   - type: textarea
     id: description
     attributes:

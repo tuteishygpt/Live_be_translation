@@ -83,10 +83,13 @@ export async function request<T = unknown>(
     return await sendRequestOnce<T>(action, payload);
   } catch (err: unknown) {
     if (!isBridgeRestartError(err)) throw err;
-    debug.warn("[VOT EXT][prelude] GM API bridge restarted, retrying once", {
-      action,
-      instanceId: sentToInstance,
-    });
+    debug.warn(
+      "[Live BE EXT][prelude] GM API bridge restarted, retrying once",
+      {
+        action,
+        instanceId: sentToInstance,
+      },
+    );
     await whenBridgeReady(BRIDGE_REQUEST_TIMEOUT_MS, sentToInstance);
     return sendRequestOnce<T>(action, payload);
   }
@@ -107,14 +110,14 @@ function sendRequestOnce<T>(action: string, payload: AnyObject): Promise<T> {
     const timeoutId = globalThis.setTimeout(() => {
       const item = popPendingRequest(id);
       if (!item) return;
-      debug.warn("[VOT EXT][prelude] GM API timeout", {
+      debug.warn("[Live BE EXT][prelude] GM API timeout", {
         requestId: id,
         action,
       });
       item.reject(new Error(`VOT bridge timeout for ${action}`));
     }, BRIDGE_REQUEST_TIMEOUT_MS);
 
-    debug.log("[VOT EXT][prelude] GM API request", {
+    debug.log("[Live BE EXT][prelude] GM API request", {
       requestId: id,
       action,
       payload,
@@ -187,7 +190,7 @@ export function armXhrFallbackWatchdog(
     const error = state.acknowledged
       ? "Timeout"
       : "VOT bridge did not acknowledge XHR request";
-    debug.warn("[VOT EXT][prelude] GM_xmlhttpRequest timeout fallback", {
+    debug.warn("[Live BE EXT][prelude] GM_xmlhttpRequest timeout fallback", {
       requestId,
       error,
       lastBridgeEventAt: state.lastBridgeEventAt || null,
@@ -289,7 +292,7 @@ export function installPageGmPolyfills(): void {
     let restartRetried = false;
     let sentToInstance: string | null = null;
 
-    debug.log("[VOT EXT][prelude] GM_xmlhttpRequest", {
+    debug.log("[Live BE EXT][prelude] GM_xmlhttpRequest", {
       requestId,
       state: "created",
       timeoutMs: callbackState.timeoutMs,
@@ -309,13 +312,16 @@ export function installPageGmPolyfills(): void {
         if (!isActive()) return;
         const requestDetails = toBridgeXhrDetails(callbacks);
 
-        debug.log("[VOT EXT][prelude] GM_xmlhttpRequest post TYPE_XHR_START", {
-          requestId,
-          details: {
-            ...requestDetails,
-            data: summarizeBodyForDebug(requestDetails.data),
+        debug.log(
+          "[Live BE EXT][prelude] GM_xmlhttpRequest post TYPE_XHR_START",
+          {
+            requestId,
+            details: {
+              ...requestDetails,
+              data: summarizeBodyForDebug(requestDetails.data),
+            },
           },
-        });
+        );
         sentToInstance = getBridgeInstanceId();
         armXhrFallbackWatchdog(requestId, callbackState);
         postToBridge({
@@ -358,7 +364,7 @@ export function installPageGmPolyfills(): void {
       const previousId = requestId;
       requestId = makeId();
       xhrCallbacks.set(requestId, callbackState);
-      debug.warn("[VOT EXT][prelude] GM_xmlhttpRequest bridge restarted", {
+      debug.warn("[Live BE EXT][prelude] GM_xmlhttpRequest bridge restarted", {
         requestId: previousId,
         retryRequestId: requestId,
         instanceId: staleInstance,

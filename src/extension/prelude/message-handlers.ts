@@ -45,7 +45,7 @@ function handlePromiseResponse(data: AnyObject): void {
   if (!item) return;
 
   if (data.ok) {
-    debug.log("[VOT EXT][prelude] GM API response", {
+    debug.log("[Live BE EXT][prelude] GM API response", {
       requestId: id,
       action: item.action,
       ok: true,
@@ -54,7 +54,7 @@ function handlePromiseResponse(data: AnyObject): void {
     item.resolve(data.result);
   } else {
     const errorMessage = toErrorMessage(data.error ?? "Bridge error");
-    debug.warn("[VOT EXT][prelude] GM API response", {
+    debug.warn("[Live BE EXT][prelude] GM API response", {
       requestId: id,
       action: item.action,
       ok: false,
@@ -71,7 +71,7 @@ function handleXhrAck(data: AnyObject): void {
   state.acknowledged = true;
   state.lastBridgeEventAt = Date.now();
   armXhrFallbackWatchdog(requestId, state);
-  debug.log("[VOT EXT][prelude] XHR acknowledged", {
+  debug.log("[Live BE EXT][prelude] XHR acknowledged", {
     requestId,
     state: "acknowledged",
     timeoutMs: state.timeoutMs,
@@ -89,7 +89,7 @@ function handleXhrEvent(data: AnyObject): void {
   if (!payload || typeof payload !== "object") return;
   const kind = String(payload.type ?? "");
 
-  debug.log("[VOT EXT][prelude] XHR event", {
+  debug.log("[Live BE EXT][prelude] XHR event", {
     requestId,
     state: kind === "progress" ? "in_flight" : "terminal",
     kind,
@@ -132,7 +132,7 @@ function handleXhrEvent(data: AnyObject): void {
     return;
   }
 
-  debug.warn("[VOT EXT][prelude] unexpected XHR bridge event", {
+  debug.warn("[Live BE EXT][prelude] unexpected XHR bridge event", {
     requestId,
     kind,
     payload,

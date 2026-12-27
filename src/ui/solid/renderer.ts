@@ -216,7 +216,7 @@ function setProperty<T>(
   if (!(node instanceof Element)) return;
   if (name === "innerHTML") {
     throw new TypeError(
-      "[VOT] innerHTML is not supported by the CSP-safe renderer",
+      "[Live BE] innerHTML is not supported by the CSP-safe renderer",
     );
   }
   if (setSpecialProperty(node, name, value, previous)) return;

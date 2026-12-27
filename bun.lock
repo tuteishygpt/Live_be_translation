@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "voice-over-translation",
+      "name": "live-be-translation",
       "dependencies": {
         "@toil/gm-types": "^1.0.6",
         "@vot.js/core": "^3.2.2",

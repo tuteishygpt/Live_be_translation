@@ -17,7 +17,7 @@ type ManifestContentScript = NonNullable<
 
 type InjectableTab = Browser.tabs.Tab & { id: number };
 
-const LOG = "[VOT EXT][background][reinject]";
+const LOG = "[Live BE EXT][background][reinject]";
 
 const RESTRICTED_URL_RE =
   /^(?:chrome|edge|brave|opera|vivaldi|devtools|view-source|chrome-extension|moz-extension|about):|^https?:\/\/(?:chrome\.google\.com\/webstore|chromewebstore\.google\.com|microsoftedge\.microsoft\.com\/addons)(?:[/?#]|$)/i;

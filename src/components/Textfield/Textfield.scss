@@ -1,6 +1,6 @@
 .vot-textfield {
   --vot-helper-theme: rgb(
-    var(--vot-theme-rgb, var(--vot-primary-rgb, 33, 150, 243))
+    var(--vot-theme-rgb, var(--vot-primary-rgb, 255, 200, 87))
   ) !important;
   --vot-helper-safari1: rgba(
     var(--vot-onsurface-rgb, 0, 0, 0),
@@ -32,7 +32,7 @@
     border-width: 1px !important;
     border-color: transparent var(--vot-helper-safari2)
       var(--vot-helper-safari2) !important;
-    border-radius: 4px !important;
+    border-radius: 12px !important;
     padding: 15px 13px 15px !important;
     width: 100% !important;
     height: inherit !important;
@@ -52,8 +52,8 @@
       box-shadow 0.2s !important;
 
     &:not(:focus):not(
-        :is(.vot-show-placeholder, .vot-show-placeholer)
-      )::placeholder {
+      :is(.vot-show-placeholder, .vot-show-placeholer)
+    )::placeholder {
       color: transparent !important;
     }
 
@@ -98,8 +98,8 @@
       box-sizing: border-box !important;
       margin-top: 6px !important;
       border-top: solid 1px var(--vot-helper-safari2) !important;
-      min-width: 10px !important;
-      height: 8px !important;
+      min-width: 14px !important;
+      height: 12px !important;
       pointer-events: none !important;
       box-shadow: inset 0 1px transparent !important;
       transition:
@@ -110,14 +110,14 @@
     & + .vot-textfield__label::before {
       margin-right: 4px !important;
       border-left: solid 1px transparent !important;
-      border-radius: 4px 0 !important;
+      border-radius: 12px 0 !important;
     }
 
     & + .vot-textfield__label::after {
       flex-grow: 1 !important;
       margin-left: 4px !important;
       border-right: solid 1px transparent !important;
-      border-radius: 0 4px !important;
+      border-radius: 0 12px !important;
     }
 
     &:is(.vot-show-placeholder, .vot-show-placeholer) + .vot-textfield__label {

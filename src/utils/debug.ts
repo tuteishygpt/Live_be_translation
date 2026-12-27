@@ -5,7 +5,7 @@ const noop: DebugMethod = () => {};
 const log: DebugMethod = DEBUG_MODE
   ? (...text: unknown[]) => {
       console.log(
-        "%c[VOT DEBUG]",
+        "%c[Live BE DEBUG]",
         "background: #3700ffff; color: #fff; padding: 5px;",
         ...text,
       );
@@ -15,7 +15,7 @@ const log: DebugMethod = DEBUG_MODE
 const warn: DebugMethod = DEBUG_MODE
   ? (...text: unknown[]) => {
       console.warn(
-        "%c[VOT DEBUG]",
+        "%c[Live BE DEBUG]",
         "background: #f6c177; color: #000; padding: 5px;",
         ...text,
       );
@@ -25,7 +25,7 @@ const warn: DebugMethod = DEBUG_MODE
 const error: DebugMethod = DEBUG_MODE
   ? (...text: unknown[]) => {
       console.error(
-        "%c[VOT DEBUG]",
+        "%c[Live BE DEBUG]",
         "background: #F2452D; color: #fff; padding: 5px;",
         ...text,
       );

@@ -9,13 +9,13 @@ body:
       value: |
         **USE THIS FORM ONLY FOR BUGS**
 
-        Voice-over-translation does not guarantee to work with every video or at all. If Voice-over-translation can't translate some media, this is most likely not a software bug, and you should not report it here.
+        Live BE Translation does not guarantee to work with every video or at all. If Live BE Translation can't translate some media, this is most likely not a software bug, and you should not report it here.
         Please only report software bugs, such as:
           * menu issues
           * feature issus
           * other problems (not feature request)
 
-        Make sure you are running the latest version of voice-over-translation.
+        Make sure you are running the latest version of Live BE Translation.
         The bug you are experiencing may already have been fixed.
 
         Please try to include as much information as possible.
@@ -29,7 +29,7 @@ body:
   - type: input
     id: script-version
     attributes:
-      label: What version of voice-over-translation is used?
+      label: What version of Live BE Translation is used?
       description: View the script version in the settings menu of the translation button or in the userscript manager.
       placeholder: ex. 1.9.4
     validations:
@@ -38,7 +38,7 @@ body:
     id: userscript-manager
     attributes:
       label: Select the userscript manager you use
-      description: Using the user script manager, you run the voice-over-translation script.
+      description: Using the user script manager, you run the Live BE Translation script.
       options:
         - Tampermonkey
         - Violentmonkey

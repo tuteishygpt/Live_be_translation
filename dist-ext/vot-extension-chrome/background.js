@@ -1,6 +1,6 @@
 import { buildAllowedRequest } from "./request-policy.js";
 
-// Фоновий сервіс-воркер розширення VOT (MV3) з підтримкою чоловічих та жіночих голосів для 3+ людей
+// Фоновий сервіс-воркер Live BE Translation (MV3) з підтримкою чоловічих та жіночих голосів для 3+ людей
 const EDGE_VOICES_BY_GENDER = {
   uk: { male: ["uk-UA-OstapNeural"], female: ["uk-UA-PolinaNeural"] },
   en: { male: ["en-US-GuyNeural", "en-US-ChristopherNeural", "en-US-EricNeural"], female: ["en-US-AriaNeural", "en-US-JennyNeural", "en-US-MichelleNeural"] },

@@ -1,7 +1,7 @@
 .vot-progress-icon {
   --vot-helper-theme: var(
     --vot-theme-rgb,
-    var(--vot-primary-rgb, 33, 150, 243)
+    var(--vot-primary-rgb, 255, 200, 87)
   );
   fill: none;
   stroke: rgb(var(--vot-helper-theme));
@@ -10,6 +10,6 @@
   transform: rotate(-90deg);
   transform-origin: 50% 50%;
   &_base {
-    --vot-helper-theme: var(--vot-secondary-rgb, 43, 44, 48);
+    --vot-helper-theme: var(--vot-secondary-rgb, 30, 62, 58);
   }
 }

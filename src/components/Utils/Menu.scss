@@ -8,8 +8,8 @@
 
   background: var(--vot-helper-surface);
   color: var(--vot-helper-onsurface);
-  border: 1px solid var(--vot-border-color) !important;
-  border-radius: var(--vot-radius-m) !important;
+  border: none !important;
+  border-radius: var(--vot-radius-l) !important;
   box-shadow: var(--vot-shadow-2) !important;
   @include shared.vot-font-family;
   font-size: 16px;

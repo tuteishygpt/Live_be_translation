@@ -15,9 +15,7 @@ import { browser } from "wxt/browser";
 import { isContextInvalidatedError, lastErrorMessage } from "../shared/webext";
 
 export type BridgeRetireReason =
-  | "context-invalidated"
-  | "takeover"
-  | (string & {});
+  "context-invalidated" | "takeover" | (string & {});
 
 export type BridgeRetireCallback = (reason: BridgeRetireReason) => void;
 
@@ -129,11 +127,14 @@ export function createBridgeLifecycle(): BridgeLifecycle {
     if (Date.now() - portConnectedAt >= HEALTHY_PORT_LIFETIME_MS) {
       reconnectAttempts = 0;
     }
-    debug.log("[VOT EXT][bridge] lifecycle port disconnected, reconnecting", {
-      instanceId,
-      lastError,
-      attempt: reconnectAttempts,
-    });
+    debug.log(
+      "[Live BE EXT][bridge] lifecycle port disconnected, reconnecting",
+      {
+        instanceId,
+        lastError,
+        attempt: reconnectAttempts,
+      },
+    );
     scheduleReconnect();
   }
 
@@ -145,13 +146,13 @@ export function createBridgeLifecycle(): BridgeLifecycle {
       connected = browser.runtime.connect({ name: LIFECYCLE_PORT_NAME });
     } catch (error) {
       if (retireIfContextLost(error)) return;
-      debug.warn("[VOT EXT][bridge] lifecycle port connect failed", error);
+      debug.warn("[Live BE EXT][bridge] lifecycle port connect failed", error);
       scheduleReconnect();
       return;
     }
 
     if (!connected || typeof connected !== "object") {
-      debug.warn("[VOT EXT][bridge] lifecycle port is not available");
+      debug.warn("[Live BE EXT][bridge] lifecycle port is not available");
       return;
     }
 
@@ -165,7 +166,7 @@ export function createBridgeLifecycle(): BridgeLifecycle {
     if (dispatchingOwnTakeover || !isAlive()) return;
     const otherId = getTakeoverInstanceId(event);
     if (otherId === instanceId) return;
-    debug.log("[VOT EXT][bridge] taken over by a newer bridge", {
+    debug.log("[Live BE EXT][bridge] taken over by a newer bridge", {
       instanceId,
       by: otherId,
     });
@@ -203,7 +204,7 @@ export function createBridgeLifecycle(): BridgeLifecycle {
     try {
       postToPage({ type: TYPE_BRIDGE_DOWN, instanceId, reason });
     } catch (error) {
-      debug.warn("[VOT EXT][bridge] failed to announce DOWN", error);
+      debug.warn("[Live BE EXT][bridge] failed to announce DOWN", error);
     }
 
     for (const cb of retireCallbacks.splice(0)) {
@@ -224,7 +225,7 @@ export function createBridgeLifecycle(): BridgeLifecycle {
     try {
       cb(reason);
     } catch (error) {
-      debug.warn("[VOT EXT][bridge] onRetire callback failed", error);
+      debug.warn("[Live BE EXT][bridge] onRetire callback failed", error);
     }
   }
 

@@ -680,7 +680,7 @@ export async function serializeBodyForPort(body: any): Promise<SerializedBody> {
   const summary = summarizeBodyForDebug(body);
   try {
     logger.warn(
-      "[VOT Extension] Unsupported GM_xmlhttpRequest body type; coercing fallback.",
+      "[Live BE Extension] Unsupported GM_xmlhttpRequest body type; coercing fallback.",
       summary,
     );
   } catch {

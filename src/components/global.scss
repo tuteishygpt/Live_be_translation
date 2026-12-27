@@ -1,17 +1,17 @@
 :root {
   --vot-font-family: "Roboto", "Segoe UI", system-ui, sans-serif;
 
-  --vot-primary-rgb: 139, 180, 245;
-  --vot-onprimary-rgb: 32, 33, 36;
-  --vot-surface-rgb: 32, 33, 36;
-  --vot-secondary-rgb: 43, 44, 48;
-  --vot-onsurface-rgb: 227, 227, 227;
+  --vot-primary-rgb: 255, 200, 87;
+  --vot-onprimary-rgb: 13, 34, 32;
+  --vot-surface-rgb: 16, 40, 38;
+  --vot-secondary-rgb: 30, 62, 58;
+  --vot-onsurface-rgb: 241, 245, 235;
 
-  --vot-danger-rgb: 255, 99, 99;
-  --vot-error-rgb: 242, 139, 130;
+  --vot-danger-rgb: 255, 122, 102;
+  --vot-error-rgb: 255, 146, 122;
 
-  --vot-subtitles-color: rgb(var(--vot-onsurface-rgb, 227, 227, 227));
-  --vot-subtitles-passed-color: rgb(var(--vot-primary-rgb, 139, 180, 245));
+  --vot-subtitles-color: rgb(var(--vot-onsurface-rgb, 241, 245, 235));
+  --vot-subtitles-passed-color: rgb(var(--vot-primary-rgb, 255, 200, 87));
 
   /*
    * UI design tokens (used by menus, dialogs and controls).
@@ -26,27 +26,35 @@
   --vot-space-5: 20px;
   --vot-space-6: 24px;
 
-  --vot-radius-xs: 6px;
-  --vot-radius-s: 10px;
-  --vot-radius-m: 14px;
-  --vot-radius-l: 18px;
+  --vot-radius-xs: 8px;
+  --vot-radius-s: 12px;
+  --vot-radius-m: 18px;
+  --vot-radius-l: 24px;
+  --vot-radius-pill: 999px;
 
-  --vot-border-color: rgba(var(--vot-onsurface-rgb, 227, 227, 227), 0.14);
-  --vot-border-color-hover: rgba(var(--vot-onsurface-rgb, 227, 227, 227), 0.22);
+  --vot-field-color: rgba(var(--vot-onsurface-rgb, 241, 245, 235), 0.09);
+  --vot-field-color-hover: rgba(var(--vot-onsurface-rgb, 241, 245, 235), 0.15);
+
+  --vot-border-color: rgba(var(--vot-onsurface-rgb, 241, 245, 235), 0.14);
+  --vot-border-color-hover: rgba(var(--vot-onsurface-rgb, 241, 245, 235), 0.22);
 
   --vot-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.18), 0 8px 24px rgba(0, 0, 0, 0.14);
-  --vot-shadow-2:
-    0 2px 4px rgba(0, 0, 0, 0.22), 0 12px 32px rgba(0, 0, 0, 0.22);
+  --vot-shadow-2: 0 2px 4px rgba(0, 0, 0, 0.22), 0 12px 32px rgba(
+    0,
+    0,
+    0,
+    0.22
+  );
 
   --vot-duration-fast: 120ms;
   --vot-duration-medium: 200ms;
   --vot-duration-slow: 320ms;
   --vot-easing-standard: cubic-bezier(0.2, 0, 0, 1);
 
-  --vot-focus-ring-color: rgba(var(--vot-primary-rgb, 139, 180, 245), 0.9);
+  --vot-focus-ring-color: rgba(var(--vot-primary-rgb, 255, 200, 87), 0.9);
   --vot-focus-ring: 0 0 0 2px var(--vot-focus-ring-color);
   --vot-focus-ring-offset: 0 0 0 4px
-    rgba(var(--vot-surface-rgb, 32, 33, 36), 0.9);
+  rgba(var(--vot-surface-rgb, 16, 40, 38), 0.9);
 }
 
 // ------------------------------

@@ -46,10 +46,7 @@ import {
 import type { HotkeyActionItem } from "../modules/hotkeys/types";
 import { setSettings } from "../stores/settings";
 import type { Position } from "../types/components/votButton";
-import type {
-  ResponseLanguageSubtitles,
-  StorageData,
-} from "../types/storage";
+import type { ResponseLanguageSubtitles, StorageData } from "../types/storage";
 import type { SubtitleFontFamily, SubtitleFormat } from "../types/subtitles";
 import debug from "../utils/debug";
 import { EventImpl } from "../utils/eventImpl";
@@ -224,7 +221,7 @@ export class SettingsController {
 
   initUI() {
     if (this.isInitialized()) {
-      throw new Error("[VOT] SettingsController is already initialized");
+      throw new Error("[Live BE] SettingsController is already initialized");
     }
 
     const getSettingsData = () => this.data;
@@ -339,9 +336,10 @@ export class SettingsController {
           onTtsLipSyncToleranceInput: this.createBufferedNumericInputHandler({
             storageKey: "ttsLipSyncTolerance",
           }),
-          onTranslationSegmentMinutesInput: this.createBufferedNumericInputHandler({
-            storageKey: "translationSegmentMinutes",
-          }),
+          onTranslationSegmentMinutesInput:
+            this.createBufferedNumericInputHandler({
+              storageKey: "translationSegmentMinutes",
+            }),
           onTtsSlowDownVideoChange: this.createPersistedSettingHandler({
             storageKey: "ttsSlowDownVideo",
           }),
@@ -466,14 +464,16 @@ export class SettingsController {
     if (!this.root) {
       this.disposeSettingsDialog();
       this.disposeSettingsDialog = undefined;
-      throw new Error("[VOT] Settings dialog did not expose a root element");
+      throw new Error(
+        "[Live BE] Settings dialog did not expose a root element",
+      );
     }
     this.initialized = true;
     return this;
   }
   initUIEvents() {
     if (!this.isInitialized()) {
-      throw new Error("[VOT] SettingsController isn't initialized");
+      throw new Error("[Live BE] SettingsController isn't initialized");
     }
     return this;
   }
@@ -516,13 +516,13 @@ export class SettingsController {
   }
   open() {
     if (!this.isInitialized())
-      throw new Error("[VOT] SettingsController isn't initialized");
+      throw new Error("[Live BE] SettingsController isn't initialized");
     this.setDialogOpen(true);
     return this;
   }
   close() {
     if (!this.isInitialized())
-      throw new Error("[VOT] SettingsController isn't initialized");
+      throw new Error("[Live BE] SettingsController isn't initialized");
     this.setDialogOpen(false);
     return this;
   }

@@ -9,7 +9,7 @@
   background: rgb(var(--vot-surface-rgb, 255, 255, 255));
   color: var(--vot-helper-theme);
   fill: var(--vot-helper-theme);
-  border-radius: 4px !important;
+  border-radius: var(--vot-radius-s) !important;
   font-family: var(--vot-font-family);
   font-size: 14px;
   line-height: 1.5;
@@ -24,7 +24,7 @@
   overflow-wrap: anywhere;
   white-space: normal;
   height: max-content;
-  padding: 4px 8px !important;
+  padding: 6px 12px !important;
   opacity: 0;
 
   &[data-trigger="hover"]:not([data-mode="follow"]) {
@@ -70,7 +70,7 @@
       max-width: min(420px, calc(100vw - 24px));
       padding: 14px 16px !important;
       border-radius: 16px !important;
-      background: rgba(31, 32, 36, 0.96) !important;
+      background: rgba(16, 40, 38, 0.96) !important;
       color: rgba(255, 255, 255, 0.92) !important;
       border: 1px solid rgba(255, 255, 255, 0.08) !important;
       box-shadow:
@@ -103,7 +103,7 @@
     }
 
     .vot-subtitles-info-header {
-      color: rgb(var(--vot-primary-rgb, 255, 83, 151)) !important;
+      color: rgb(var(--vot-primary-rgb, 255, 200, 87)) !important;
       overflow-wrap: anywhere;
     }
 

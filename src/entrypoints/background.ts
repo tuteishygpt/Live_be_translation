@@ -14,7 +14,10 @@ export default defineBackground({
     registerXhrPortListener();
     registerContentScriptReinjection();
     preseedDnrRules().catch((error) => {
-      debug.warn("[VOT EXT][background] Failed to initialize DNR rules", error);
+      debug.warn(
+        "[Live BE EXT][background] Failed to initialize DNR rules",
+        error,
+      );
     });
   },
 });

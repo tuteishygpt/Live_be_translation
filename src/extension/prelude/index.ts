@@ -28,7 +28,7 @@ function shouldSkipHandshake(): boolean {
 export function installPreludeSynchronous(): void {
   const preludeGlobal = globalThis as Record<string, unknown>;
   if (preludeGlobal[PRELUDE_BOOT_KEY]) {
-    debug.log("[VOT EXT][prelude] already initialized");
+    debug.log("[Live BE EXT][prelude] already initialized");
     return;
   }
 
@@ -56,10 +56,9 @@ export function bootstrapExtensionPrelude(): void {
   installPreludeSynchronous();
 
   if (shouldSkipHandshake()) {
-    debug.log("[VOT EXT][prelude] skipping handshake in transient frame");
+    debug.log("[Live BE EXT][prelude] skipping handshake in transient frame");
     return;
   }
 
   void performHandshake();
 }
-

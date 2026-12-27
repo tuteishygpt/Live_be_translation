@@ -138,7 +138,7 @@ function resolveBinaryResponseBuffer(
 }
 
 function logBridgeXhrStart(requestId: string, safeDetails: AnyObject): void {
-  debug.log("[VOT EXT][bridge] startXhr", {
+  debug.log("[Live BE EXT][bridge] startXhr", {
     requestId,
     url: safeDetails?.url,
     method: safeDetails?.method,
@@ -153,7 +153,7 @@ function logBridgeXhrStart(requestId: string, safeDetails: AnyObject): void {
 }
 
 function logBridgePortMessage(requestId: string, msg: AnyObject): void {
-  debug.log("[VOT EXT][bridge] port message", {
+  debug.log("[Live BE EXT][bridge] port message", {
     requestId,
     kind: msg.type ?? "unknown",
     state: msg.state ?? null,
@@ -243,7 +243,7 @@ function handleBridgePortDisconnect(
   const error = isExtensionContextValid()
     ? new Error("Bridge port disconnected before response")
     : new ExtensionContextInvalidatedError();
-  debug.warn("[VOT EXT][bridge] port disconnected before terminal event", {
+  debug.warn("[Live BE EXT][bridge] port disconnected before terminal event", {
     requestId,
     url: st.url,
     lastError,
@@ -267,7 +267,7 @@ export async function startBridgeXhr(
     requestId = normalizedRequestId;
 
     if (xhrPorts.has(requestId)) {
-      debug.warn("[VOT EXT][bridge] replacing active XHR request", {
+      debug.warn("[Live BE EXT][bridge] replacing active XHR request", {
         requestId,
       });
       abortBridgeXhr(requestId);
@@ -316,7 +316,7 @@ export async function startBridgeXhr(
       runtimeMessagesUseStructuredClone
         ? safeDetails.data
         : await serializeBodyForPort(safeDetails.data);
-    debug.log("[VOT EXT][bridge] serialized body", {
+    debug.log("[Live BE EXT][bridge] serialized body", {
       requestId,
       url: safeDetails?.url ?? null,
       from: summarizeBodyForDebug(safeDetails?.data),
@@ -330,7 +330,7 @@ export async function startBridgeXhr(
       data,
       responseType: safeDetails?.responseType,
     };
-    debug.log("[VOT EXT][bridge] post start to background", {
+    debug.log("[Live BE EXT][bridge] post start to background", {
       requestId,
       url: serializedDetails.url,
       method: serializedDetails.method,
@@ -340,7 +340,7 @@ export async function startBridgeXhr(
     state.port.postMessage({ type: "start", details: serializedDetails });
   } catch (error: unknown) {
     if (state && !isRequestStateActive(state)) return;
-    debug.log("[VOT EXT][bridge] startXhr error", {
+    debug.log("[Live BE EXT][bridge] startXhr error", {
       requestId: normalizedRequestId,
       error: toErrorMessage(error),
       contextLost: isContextInvalidatedError(error),
@@ -354,7 +354,7 @@ export async function startBridgeXhr(
 export function abortBridgeXhr(requestId: string): void {
   const st = xhrPorts.get(requestId);
   if (!st) return;
-  debug.warn("[VOT EXT][bridge] abortXhr", { requestId });
+  debug.warn("[Live BE EXT][bridge] abortXhr", { requestId });
   settleXhrPort(st, true);
 }
 

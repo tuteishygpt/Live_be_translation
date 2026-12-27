@@ -6,7 +6,7 @@ export function callXhrCallback(fn: unknown, arg: unknown): void {
       fn(arg);
     }
   } catch (err) {
-    logger.error("[VOT Extension] GM_xmlhttpRequest callback error", err);
+    logger.error("[Live BE Extension] GM_xmlhttpRequest callback error", err);
   }
 }
 
