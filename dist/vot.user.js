@@ -8,7 +8,7 @@
 // @name:ru        Live BE Translation
 // @name:zh        Live BE Translation
 // @namespace      vot
-// @version        1.15.0
+// @version        1.15.1
 // @description    Watch videos with Belarusian voice-over translation and subtitles, or in other languages
 // @description:be Перакладае відэа і агучвае іх па-беларуску, а таксама на іншых мовах
 // @description:de Sieh dir Videos in anderen Sprachen mit Voice-over-Übersetzung und Untertiteln in jedem Browser an
@@ -24508,56 +24508,61 @@ var vot = (function(exports) {
 								setProp(_el$3, "class", "vot-segment-label");
 								insert(_el$3, () => finalProps.labelText);
 								return _el$3;
-							})(), createComponent(RawButton, {
-								"class": "vot-dropdown-arrow",
-								ref: (element) => setVoiceSelectionButton(element),
-								get buttonProps() {
-									return {
-										"aria-label": t("VOTVoiceSelection"),
-										"aria-haspopup": "menu",
-										"aria-expanded": isVoicePopoverOpen(),
-										onPointerEnter: handleVoiceTooltipPointerEnter,
-										onFocusIn: handleVoiceTooltipFocus,
-										onFocusOut: handleVoiceTooltipFocusOut,
-										onKeyDown: (event) => {
-											if (!isKeyboardActivation(event)) return;
-											event.preventDefault();
-											event.stopPropagation();
-											voicePopoverControls?.toggle();
-										},
-										onPointerDown: (event) => {
-											if (isPrimaryPointerAction(event)) event.stopPropagation();
-										},
-										onPointerUp: (event) => {
-											if (!isPrimaryPointerAction(event)) return;
-											event.stopPropagation();
-											voicePopoverControls?.toggle();
-										}
-									};
-								},
+							})(), createComponent(Show, {
+								when: true,
 								get children() {
-									return [createComponent(ChevronIcon, {}), createComponent(Tooltip, {
-										get content() {
-											return t("VOTVoiceSelection");
+									return createComponent(RawButton, {
+										"class": "vot-dropdown-arrow",
+										ref: (element) => setVoiceSelectionButton(element),
+										get buttonProps() {
+											return {
+												"aria-label": t("VOTVoiceSelection"),
+												"aria-haspopup": "menu",
+												"aria-expanded": isVoicePopoverOpen(),
+												onPointerEnter: handleVoiceTooltipPointerEnter,
+												onFocusIn: handleVoiceTooltipFocus,
+												onFocusOut: handleVoiceTooltipFocusOut,
+												onKeyDown: (event) => {
+													if (!isKeyboardActivation(event)) return;
+													event.preventDefault();
+													event.stopPropagation();
+													voicePopoverControls?.toggle();
+												},
+												onPointerDown: (event) => {
+													if (isPrimaryPointerAction(event)) event.stopPropagation();
+												},
+												onPointerUp: (event) => {
+													if (!isPrimaryPointerAction(event)) return;
+													event.stopPropagation();
+													voicePopoverControls?.toggle();
+												}
+											};
 										},
-										get parentElement() {
-											return tooltipLayoutRoot();
-										},
-										get target() {
-											return voiceSelectionButton();
-										},
-										get edgeAnchor() {
-											return translationButton();
-										},
-										get position() {
-											return finalProps.tooltipPos;
-										},
-										autoLayout: false,
-										bordered: false,
-										get hidden() {
-											return needHideTooltip() || isVoicePopoverOpen() || suppressVoiceTooltip();
+										get children() {
+											return [createComponent(ChevronIcon, {}), createComponent(Tooltip, {
+												get content() {
+													return t("VOTVoiceSelection");
+												},
+												get parentElement() {
+													return tooltipLayoutRoot();
+												},
+												get target() {
+													return voiceSelectionButton();
+												},
+												get edgeAnchor() {
+													return translationButton();
+												},
+												get position() {
+													return finalProps.tooltipPos;
+												},
+												autoLayout: false,
+												bordered: false,
+												get hidden() {
+													return needHideTooltip() || isVoicePopoverOpen() || suppressVoiceTooltip();
+												}
+											})];
 										}
-									})];
+									});
 								}
 							})];
 						}

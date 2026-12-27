@@ -1,3 +1,4 @@
+import { HAS_ONLY_STANDARD_VOICES } from "#config/storePackage.ts";
 import { isChromeWithoutEdgeVoices } from "#utils/edgeBrowser.ts";
 import { GM_fetch } from "#utils/gm.ts";
 import { isLocalTtsLang, sanitizeTargetLang } from "#utils/localization.ts";
@@ -930,7 +931,7 @@ export async function synthesizeEdgeNeuralAudio(
   speechRate = 1.0,
   signal?: AbortSignal,
 ): Promise<SynthesizedCueAudio | null> {
-  if (!text.trim()) {
+  if (HAS_ONLY_STANDARD_VOICES || !text.trim()) {
     return null;
   }
 

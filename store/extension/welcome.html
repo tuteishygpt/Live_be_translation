@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="be">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Live BE Translation</title>
+<link rel="icon" href="icons/icon-32.png">
+<link rel="stylesheet" href="welcome.css">
+<script type="module" src="welcome.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <img src="logo.svg" width="72" height="72" alt="">
+    <h1>Live BE Translation</h1>
+    <button id="lang" type="button"></button>
+  </header>
+
+  <section data-lang="be">
+    <p class="lead">Пашырэнне перакладае відэа і агучвае іх па-беларуску. Для гэтага частка даных адпраўляецца ў інтэрнэт, таму спачатку патрэбна ваша згода.</p>
+    <h2>Што адпраўляецца, калі вы перакладаеце відэа</h2>
+    <ul>
+      <li><b>Тэкст субтытраў</b> ідзе ў Google або Microsoft, каб яго перакласці.</li>
+      <li><b>Гук відэа</b> ідзе ў Google, калі ў відэа няма субтытраў: гаворку распазнае сам Chrome. Мікрафон не выкарыстоўваецца. Гэта ўключана адразу, выключыць можна ў меню на відэа: Налады, «Распазнаваць гаворку ў відэа без субтытраў».</li>
+      <li><b>Перакладзены тэкст</b> ідзе ў Google, калі вы выбралі іншую мову агучкі. Беларуская агучка ствараецца на вашым камп'ютары.</li>
+    </ul>
+    <h2>Чаго пашырэнне не робіць</h2>
+    <p>Яно не мае ўласных сервераў, рэкламы і статыстыкі, не збірае гісторыю праглядаў і нічога не прадае.</p>
+  </section>
+
+  <section data-lang="en">
+    <p class="lead">This extension translates videos and voices them over in Belarusian. Some data has to be sent online for that, so your consent is needed first.</p>
+    <h2>What is sent when you translate a video</h2>
+    <ul>
+      <li><b>Caption text</b> goes to Google or Microsoft to be translated.</li>
+      <li><b>The sound of the video</b> goes to Google when the video has no captions: Chrome itself recognizes the speech. The microphone is not used. This is on from the start. You can turn it off in the menu on the video: Settings, “Recognize speech in videos without subtitles”.</li>
+      <li><b>Translated text</b> goes to Google when you choose another voice-over language. Belarusian speech is generated on your computer.</li>
+    </ul>
+    <h2>What the extension does not do</h2>
+    <p>It has no servers of its own, no ads and no analytics. It does not collect your browsing history and sells nothing.</p>
+  </section>
+
+  <p><a href="https://github.com/tuteishygpt/Live_be_translation/blob/master/PRIVACY.md" target="_blank" rel="noreferrer" data-be="Палітыка прыватнасці" data-en="Privacy policy"></a></p>
+  <p id="status" role="status"></p>
+  <button id="toggle" type="button" disabled></button>
+</main>
+</body>
+</html>

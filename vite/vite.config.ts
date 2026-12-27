@@ -1,11 +1,7 @@
 import path from "node:path";
 import { defineConfig, type UserConfig } from "vite";
 import { buildDefine, resolveDebugMode } from "./lib/env.ts";
-import {
-  DIST_DIR,
-  SOURCE_DIR,
-  sharedBuildOptions,
-} from "./lib/paths.ts";
+import { DIST_DIR, SOURCE_DIR, sharedBuildOptions } from "./lib/paths.ts";
 import {
   collectUsedUserscriptGrantsFromEntry,
   getHeaders,
@@ -32,7 +28,8 @@ export default defineConfig(async ({ command, mode }) => {
   const minified = mode === "minify";
   const headers = getHeaders<UserscriptHeader>();
   const version = String(headers.version || "");
-  const filename = minified ? "vot-min" : "vot";
+  const storePackage = mode === "store";
+  const filename = storePackage ? "vot-store" : minified ? "vot-min" : "vot";
 
   const [availableLocales, localeEntries, detectedGrants] = await Promise.all([
     getAvailableLocales(),
@@ -55,6 +52,7 @@ export default defineConfig(async ({ command, mode }) => {
       availableLocales,
       version,
       minified,
+      storePackage,
     }),
     build: {
       ...baseConfig.build,

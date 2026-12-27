@@ -52,6 +52,7 @@
     "build:gm:min": "vite build --mode minify --config vite/vite.config.ts",
     "build:gm": "run-p build:gm:default build:gm:min",
     "build:free": "run-s build:gm assemble:free",
+    "build:store": "node ./scripts/build-store-package.mjs",
     "assemble:free": "node ./scripts/assemble-free-extension.mjs",
     "build:ext": "run-s build:chrome build:firefox",
     "build:chrome": "wxt build",

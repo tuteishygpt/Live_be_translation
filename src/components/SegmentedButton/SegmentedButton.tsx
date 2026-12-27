@@ -18,6 +18,7 @@ import { PiPIcon } from "#components/Icons/PiPIcon.tsx";
 import { SubtitlesIcon } from "#components/Icons/SubtitlesIcon.tsx";
 import { TranslateIcon } from "#components/Icons/TranslateIcon.tsx";
 import { Tooltip } from "#components/Utils/Tooltip.tsx";
+import { HAS_ONLY_STANDARD_VOICES } from "../../config/storePackage";
 import { t } from "../../localization/localizationProvider";
 import { setSettings, settings } from "../../stores/settings";
 import type { Direction, Status } from "../../types/components/votButton";
@@ -179,7 +180,8 @@ export function SegmentedButton(props: SegmentedButtonProps): JSX.Element {
     finalProps.isTransparent || finalProps.isDragging;
   const isColumnDirection = () => finalProps.direction === "column";
   const allowsVoicePopover = () =>
-    !isColumnDirection() || finalProps.status !== "error";
+    !HAS_ONLY_STANDARD_VOICES &&
+    (!isColumnDirection() || finalProps.status !== "error");
   const shouldUseTouchVoiceInteraction = (event: PointerEvent) =>
     event.pointerType === "touch" || isTouchFirstInput();
   const shouldUseHoverVoiceInteraction = (event: PointerEvent) =>
@@ -352,56 +354,58 @@ export function SegmentedButton(props: SegmentedButtonProps): JSX.Element {
           <vot-block class="vot-segment-label">
             {finalProps.labelText}
           </vot-block>
-          <RawButton
-            class="vot-dropdown-arrow"
-            ref={(element) => setVoiceSelectionButton(element)}
-            buttonProps={{
-              "aria-label": t("VOTVoiceSelection"),
-              "aria-haspopup": "menu",
-              "aria-expanded": isVoicePopoverOpen(),
-              onPointerEnter: handleVoiceTooltipPointerEnter,
-              onFocusIn: handleVoiceTooltipFocus,
-              onFocusOut: handleVoiceTooltipFocusOut,
-              onKeyDown: (event) => {
-                if (!isKeyboardActivation(event)) {
-                  return;
-                }
+          <Show when={!HAS_ONLY_STANDARD_VOICES}>
+            <RawButton
+              class="vot-dropdown-arrow"
+              ref={(element) => setVoiceSelectionButton(element)}
+              buttonProps={{
+                "aria-label": t("VOTVoiceSelection"),
+                "aria-haspopup": "menu",
+                "aria-expanded": isVoicePopoverOpen(),
+                onPointerEnter: handleVoiceTooltipPointerEnter,
+                onFocusIn: handleVoiceTooltipFocus,
+                onFocusOut: handleVoiceTooltipFocusOut,
+                onKeyDown: (event) => {
+                  if (!isKeyboardActivation(event)) {
+                    return;
+                  }
 
-                event.preventDefault();
-                event.stopPropagation();
-                voicePopoverControls?.toggle();
-              },
-              onPointerDown: (event) => {
-                if (isPrimaryPointerAction(event)) {
+                  event.preventDefault();
                   event.stopPropagation();
-                }
-              },
-              onPointerUp: (event) => {
-                if (!isPrimaryPointerAction(event)) {
-                  return;
-                }
+                  voicePopoverControls?.toggle();
+                },
+                onPointerDown: (event) => {
+                  if (isPrimaryPointerAction(event)) {
+                    event.stopPropagation();
+                  }
+                },
+                onPointerUp: (event) => {
+                  if (!isPrimaryPointerAction(event)) {
+                    return;
+                  }
 
-                event.stopPropagation();
-                voicePopoverControls?.toggle();
-              },
-            }}
-          >
-            <ChevronIcon />
-            <Tooltip
-              content={t("VOTVoiceSelection")}
-              parentElement={tooltipLayoutRoot()}
-              target={voiceSelectionButton()}
-              edgeAnchor={translationButton()}
-              position={finalProps.tooltipPos}
-              autoLayout={false}
-              bordered={false}
-              hidden={
-                needHideTooltip() ||
-                isVoicePopoverOpen() ||
-                suppressVoiceTooltip()
-              }
-            />
-          </RawButton>
+                  event.stopPropagation();
+                  voicePopoverControls?.toggle();
+                },
+              }}
+            >
+              <ChevronIcon />
+              <Tooltip
+                content={t("VOTVoiceSelection")}
+                parentElement={tooltipLayoutRoot()}
+                target={voiceSelectionButton()}
+                edgeAnchor={translationButton()}
+                position={finalProps.tooltipPos}
+                autoLayout={false}
+                bordered={false}
+                hidden={
+                  needHideTooltip() ||
+                  isVoicePopoverOpen() ||
+                  suppressVoiceTooltip()
+                }
+              />
+            </RawButton>
+          </Show>
         </Show>
       </RawButton>
       <QuickActionButton
@@ -464,7 +468,7 @@ export function SegmentedButton(props: SegmentedButtonProps): JSX.Element {
           hidden={needHideTooltip()}
         />
       </RawButton>
-      <Show when={voicePopoverAnchor()}>
+      <Show when={!HAS_ONLY_STANDARD_VOICES && voicePopoverAnchor()}>
         {(anchor) => (
           <VoicePopover
             ref={(element) => (voicePopover = element)}

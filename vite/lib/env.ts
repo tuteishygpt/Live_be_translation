@@ -9,6 +9,7 @@ export interface BuildEnvMeta {
   version: string;
   browser?: "chrome" | "firefox";
   minified?: boolean;
+  storePackage?: boolean;
 }
 
 function getBuildVariant(env: BuildEnvMeta): string {
@@ -59,6 +60,7 @@ export function buildDefine(env: BuildEnvMeta): ViteDefine {
       AVAILABLE_LOCALES: [...env.availableLocales],
       VOT_BUILD_VARIANT: getBuildVariant(env),
       VOT_VERSION: env.version,
+      IS_STORE_PACKAGE: env.storePackage === true,
     }),
   };
 }

@@ -2,6 +2,7 @@ import type { ServiceConf } from "@vot.js/ext/types/service";
 import type { RequestLang, ResponseLang } from "@vot.js/shared/types/data";
 import Chaimu from "chaimu/client";
 import { initAudioContext } from "chaimu/player";
+import { HAS_ONLY_STANDARD_VOICES } from "#config/storePackage.ts";
 import { CacheManager } from "#modules/cache/manager.ts";
 import { getFreeLipSyncController } from "#modules/freePipeline/freeLipSyncPlayer.ts";
 import { FullscreenHelper } from "#modules/fullscreen/helper.ts";
@@ -240,11 +241,7 @@ export class VideoHandler {
     };
   }
 
-  getTranslationCacheKey(
-    videoId: string,
-    from: string,
-    to: string,
-  ): string {
+  getTranslationCacheKey(videoId: string, from: string, to: string): string {
     const requestLangForApi = from as RequestLang;
     const safeTo = sanitizeTargetLang(to, "uk");
     const useLivelyVoice =
@@ -269,11 +266,7 @@ export class VideoHandler {
   ): string | undefined {
     const safeResLang = sanitizeTargetLang(responseLanguage, "uk");
     return (
-      resolveSubtitlesLanguage(
-        preference,
-        detectedLanguage,
-        safeResLang,
-      ) ??
+      resolveSubtitlesLanguage(preference, detectedLanguage, safeResLang) ??
       safeResLang ??
       detectedLanguage
     );
@@ -555,8 +548,7 @@ export class VideoHandler {
    */
   hasActiveSource() {
     return Boolean(
-      this.audioPlayer?.player?.src ||
-        getFreeLipSyncController(this).isActive,
+      this.audioPlayer?.player?.src || getFreeLipSyncController(this).isActive,
     );
   }
 
@@ -621,7 +613,9 @@ export class VideoHandler {
     responseLang: ResponseLang = this.videoData?.responseLanguage ??
       this.translateToLang,
   ) {
-    return String(responseLang).toLowerCase() !== "ru";
+    return (
+      !HAS_ONLY_STANDARD_VOICES && String(responseLang).toLowerCase() !== "ru"
+    );
   }
 
   getVideoVolume = () => this.videoManager.getVideoVolume();

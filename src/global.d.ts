@@ -13,6 +13,9 @@ declare global {
    */
   const VOT_VERSION: string;
 
+  /** True only in the package for the Chrome Web Store (`--mode store`). */
+  const IS_STORE_PACKAGE: boolean;
+
   /**
    * Build-time injected build flavor (see `getBuildVariant` in vite/lib/env.ts).
    */
