@@ -93,6 +93,17 @@ pub unsafe extern "C" fn add_word(pointer: *mut u8, length: usize) -> i32 {
     }))
 }
 
+/// The text with numbers, dates, units, abbreviations and foreign words written out as they are read.
+///
+/// # Safety
+/// See [`take_bytes`].
+#[no_mangle]
+pub unsafe extern "C" fn normalize(pointer: *mut u8, length: usize) -> i32 {
+    let text = unsafe { take_text(pointer, length) };
+    reply(text.and_then(|text| with_frontend(|frontend| Ok(frontend.normalize(&text).into_bytes()))))
+}
+
+/// Symbols of a text as it is written: [`normalize`] goes first, before the text is cut into sentences.
 /// Two bytes for every symbol: its id and its stress (0, 1 or 2).
 ///
 /// # Safety
@@ -101,7 +112,7 @@ pub unsafe extern "C" fn add_word(pointer: *mut u8, length: usize) -> i32 {
 pub unsafe extern "C" fn phonemize(pointer: *mut u8, length: usize) -> i32 {
     let text = unsafe { take_text(pointer, length) };
     reply(text.and_then(|text| {
-        let tokens = with_frontend(|frontend| frontend.phonemize(&text, false))?.tokens;
+        let tokens = with_frontend(|frontend| frontend.phonemize_as_written(&text, false))?.tokens;
         Ok(tokens
             .ids
             .iter()
@@ -111,12 +122,12 @@ pub unsafe extern "C" fn phonemize(pointer: *mut u8, length: usize) -> i32 {
     }))
 }
 
-/// The text with stress marks, for checks.
+/// The text as it is written with stress marks, for checks.
 ///
 /// # Safety
 /// See [`take_bytes`].
 #[no_mangle]
 pub unsafe extern "C" fn stress(pointer: *mut u8, length: usize) -> i32 {
     let text = unsafe { take_text(pointer, length) };
-    reply(text.and_then(|text| with_frontend(|frontend| Ok(frontend.stressed(&text).into_bytes()))))
+    reply(text.and_then(|text| with_frontend(|frontend| Ok(frontend.stressed_as_written(&text).into_bytes()))))
 }

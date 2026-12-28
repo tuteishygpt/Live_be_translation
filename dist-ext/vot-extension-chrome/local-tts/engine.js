@@ -1,10 +1,13 @@
 import * as ort from "../smallbe/vendor/ort/ort.wasm.min.mjs";
-import { normalizeText } from "../smallbe/src/frontend.js";
 import { splitSentences, splitShorter } from "../smallbe/src/sentences.js";
 import { concatFloat32, encodeWav, limitPeak } from "../smallbe/src/wav.js";
 import { pickSpeed, trimSilence } from "./audio.js";
 import { createPhonemizer } from "./phonemizer.js";
-import { replaceLatinWords, STRESSED_WORDS } from "./text-prep.js";
+import {
+  replaceLatinWords,
+  spellAbbreviations,
+  STRESSED_WORDS,
+} from "./text-prep.js";
 
 const ROOT = new URL("../smallbe/", import.meta.url);
 const SENTENCE_PAUSE_SEC = 0.12;
@@ -25,9 +28,8 @@ export async function createEngine() {
   ort.env.wasm.wasmPaths = new URL("vendor/ort/", ROOT).href;
   ort.env.wasm.numThreads = 1;
 
-  const [meta, normalization, phonemizer, session] = await Promise.all([
+  const [meta, phonemizer, session] = await Promise.all([
     readJson("models/model.json"),
-    readJson("data/normalization.json"),
     createPhonemizer(readBytes),
     readBytes("models/model.onnx").then((model) =>
       ort.InferenceSession.create(model, { executionProviders: ["wasm"] }),
@@ -66,7 +68,9 @@ export async function createEngine() {
   return {
     /** Вяртае WAV або null, калі ў тэксце няма чаго вымаўляць. */
     async synthesize({ text, gender, slotMs }) {
-      const readable = normalizeText(replaceLatinWords(text), normalization);
+      const readable = phonemizer.normalize(
+        spellAbbreviations(replaceLatinWords(text), phonemizer.normalize),
+      );
       const chunks = splitSentences(readable).flatMap(encode);
       if (chunks.length === 0) return null;
       const voice = gender === "female" ? "female" : "male";

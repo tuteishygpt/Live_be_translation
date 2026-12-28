@@ -40,8 +40,12 @@ export async function createPhonemizer(readBytes) {
 
   return {
     addWord: (word) => void call("add_word", encode(word)),
+    /** Лічбы, даты, адзінкі, скароты і лацінка словамі. */
+    normalize: (text) =>
+      new TextDecoder().decode(call("normalize", encode(text))),
     stress: (text) => new TextDecoder().decode(call("stress", encode(text))),
-    /** Нумары сімвалаў мадэлі і націскі (0, 1 або 2). */
+    /** Тэкст бярэцца як напісаны, спачатку патрэбны normalize.
+     *  Нумары сімвалаў мадэлі і націскі (0, 1 або 2). */
     phonemize(text) {
       const pairs = call("phonemize", encode(text));
       const count = pairs.length / 2;

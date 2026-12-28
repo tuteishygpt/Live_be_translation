@@ -8,7 +8,7 @@ import {
 
 const extensionDir = "../dist-ext/vot-extension-chrome/local-tts";
 const { createSynthesisQueue } = await import(`${extensionDir}/queue.js`);
-const { replaceLatinWords, STRESSED_WORDS } = await import(
+const { replaceLatinWords, spellAbbreviations, STRESSED_WORDS } = await import(
   `${extensionDir}/text-prep.js`
 );
 const { MAX_SPEED, pickSpeed, trimSilence } = await import(
@@ -133,6 +133,19 @@ describe("Belarusian text preparation", () => {
       "Яна́ пайшла́ на кана́л",
     );
     expect(() => phonemizer.addWord("б\u0301")).toThrow();
+  });
+
+  it("reads numbers, units and abbreviations in words", async () => {
+    const root = new URL(`${extensionDir}/../smallbe/`, import.meta.url);
+    const { normalize } = await createPhonemizer((path: string) =>
+      readFile(new URL(path, root)),
+    );
+    expect(normalize("Каля 15 чалавек, вул. Леніна, 10 м/с")).toBe(
+      "Каля пятнаццаці чалавек, вуліца Леніна, дзесяць метраў за секунду",
+    );
+    expect(
+      normalize(spellAbbreviations("GPT-4 і USB у XX ст.", normalize)),
+    ).toBe("джы пі ці-чатыры і юэсбі\u0301 ў дваццатым стагоддзі");
   });
 
   it("speeds up only phrases that do not fit", () => {

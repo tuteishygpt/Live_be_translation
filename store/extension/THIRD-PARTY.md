@@ -4,6 +4,10 @@
 - Belarusian phonemizer (`smallbe/phonemizer/be_phonemizer.wasm`), LGPL-3.0,
   see `smallbe/phonemizer/LICENSE.md`. Source code:
   https://github.com/tuteishygpt/Live_be_translation/tree/master/phonemizer
+- Text normalization in the phonemizer: uholas-tts
+  (https://github.com/molind/uholas-tts), MIT, Copyright (c) 2026 Evgen Bodunov,
+  see `smallbe/phonemizer/LICENSE-uholas`. Its network of genders is made from
+  GrammarDB, UD Belarusian HSE and the Belarusian Wikipedias, CC BY-SA 4.0.
 - Belarusian voice model and its text front end, see `smallbe/NOTICE` and
   `smallbe/LICENSE`.
 - Dictionaries based on GrammarDB (https://github.com/Belarus/GrammarDB),

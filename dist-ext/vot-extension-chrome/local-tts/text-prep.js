@@ -89,3 +89,44 @@ export function replaceLatinWords(text) {
         : transliterate(word);
     });
 }
+
+const LETTER_NAMES = {
+  A: "эй",
+  B: "бі",
+  C: "сі",
+  D: "дзі",
+  E: "і",
+  F: "эф",
+  G: "джы",
+  H: "эйч",
+  I: "ай",
+  J: "джэй",
+  K: "кей",
+  L: "эл",
+  M: "эм",
+  N: "эн",
+  O: "оў",
+  P: "пі",
+  Q: "кʼю",
+  R: "ар",
+  S: "эс",
+  T: "ці",
+  U: "ю",
+  V: "ві",
+  W: "даблʼю",
+  X: "экс",
+  Y: "уай",
+  Z: "зэд",
+};
+
+/**
+ * Фанемізатар ведае вымаўленне часткі абрэвіятур і ставіць у іх націск (USB, GPS).
+ * Астатнія ён чытае як слова («гпт»), таму тут яны пішуцца па літарах.
+ */
+export function spellAbbreviations(text, normalize) {
+  return text.replace(/(?<!\p{L})[A-Z]{2,5}(?!\p{L})/gu, (word) =>
+    /^[IVX]+$/.test(word) || normalize(word).includes("\u0301")
+      ? word
+      : [...word].map((letter) => LETTER_NAMES[letter]).join(" "),
+  );
+}
