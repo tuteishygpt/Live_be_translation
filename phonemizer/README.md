@@ -10,7 +10,7 @@ cp target/wasm32-unknown-unknown/release/be_phonemizer.wasm \
   ../dist-ext/vot-extension-chrome/smallbe/phonemizer/
 ```
 
-Версія 0.4.0: `normalize` піша словамі лічбы, даты, адзінкі, скароты і лацінку.
+Версія 0.4.1: `normalize` піша словамі лічбы, даты, адзінкі, скароты і лацінку.
 
 Ад зыходнай бібліятэкі адрозніваецца толькі тым, што слоўнікі не ўбудаваныя, а
 загружаюцца асобна (`Frontend::new`), і што замест модуля для Python ёсць `src/wasm.rs`.

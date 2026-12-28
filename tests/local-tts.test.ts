@@ -143,6 +143,9 @@ describe("Belarusian text preparation", () => {
     expect(normalize("Каля 15 чалавек, вул. Леніна, 10 м/с")).toBe(
       "Каля пятнаццаці чалавек, вуліца Леніна, дзесяць метраў за секунду",
     );
+    expect(normalize("I раптам двух- і трохпавярховых")).toBe(
+      "І раптам двух- і трохпавярховых",
+    );
     expect(
       normalize(spellAbbreviations("GPT-4 і USB у XX ст.", normalize)),
     ).toBe("джы пі ці-чатыры і юэсбі\u0301 ў дваццатым стагоддзі");
